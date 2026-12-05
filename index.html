@@ -1,0 +1,1656 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>美術ギャラリー壁配置シミュレーション（公開用）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #faf7f1;
+        --surface: #fffdf8;
+        --text: #23262b;
+        --dim: #6e675c;
+        --border: #ddd6c9;
+        --accent: #2e4a62;
+        --accent2: #bc3f2e;
+        --wall: #2e4a62;
+        --wall-short: #4e7d5b;
+        --wall-long: #ad7c22;
+        --wall-door-s: #2e7f76;
+        --wall-door-m: #86598a;
+        --wall-door-l: #9a5b38;
+        --grid: #e7e1d3;
+        --radius: 10px;
+        --font-display: "Shippori Mincho", "Hiragino Mincho ProN", serif;
+        --font-body: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14161a;
+          --surface: #1d2026;
+          --text: #ece7dd;
+          --dim: #a39a8b;
+          --border: #33373f;
+          --accent: #7fa8c9;
+          --accent2: #e0785f;
+          --wall: #7fa8c9;
+          --wall-short: #82b393;
+          --wall-long: #d6ab4a;
+          --wall-door-s: #5fb3a8;
+          --wall-door-m: #b58ac0;
+          --wall-door-l: #c98a5e;
+          --grid: #2b2f36;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.6;
+      }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      button { font-family: inherit; cursor: pointer; }
+      button:disabled { cursor: not-allowed; opacity: 0.4; }
+      input { font-family: inherit; }
+      main { max-width: 72rem; margin: 0 auto; padding: 0 1rem 3rem; }
+      .intro { padding-top: 1.25rem; font-size: 0.875rem; line-height: 1.8; color: var(--dim); }
+      .intro strong { color: var(--text); }
+
+      .room-tabs { margin-top: 1rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+      .room-tab {
+        border: 1px solid var(--border); background: var(--surface); color: var(--text);
+        border-radius: var(--radius); padding: 0.6rem 0.5rem; text-align: left;
+      }
+      .room-tab .rt-name { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; }
+      .room-tab .rt-cap { display: block; margin-top: 0.15rem; font-size: 0.75rem; color: var(--dim); }
+      .room-tab.active { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+      .room-tab.active .rt-cap { color: var(--surface); opacity: 0.85; }
+      .size-note { margin-top: 0.75rem; font-size: 0.875rem; color: var(--dim); }
+
+      .layout { margin-top: 0.75rem; display: grid; gap: 1.25rem; }
+      @media (min-width: 1024px) { .layout { grid-template-columns: 1fr 340px; } }
+
+      .seg-label { margin: 0 0 0.4rem; font-size: 0.875rem; color: var(--dim); }
+      .seg { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+      .seg button {
+        border: 1px solid var(--border); background: var(--surface); color: var(--text);
+        border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.875rem;
+      }
+      .seg button.active { border-color: var(--accent); background: var(--accent); color: var(--surface); }
+
+      .plan-wrap { border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); padding: 0.5rem; }
+      @media (min-width: 640px) { .plan-wrap { padding: 0.75rem; } }
+      svg.plan { display: block; width: 100%; user-select: none; -webkit-user-select: none; touch-action: none; }
+      .panel-g { cursor: grab; touch-action: none; }
+
+      .stats { margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.875rem; }
+      .stats .warn { color: var(--accent2); font-weight: 500; }
+      .legend { margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; }
+      .legend .lg-label { font-size: 0.75rem; color: var(--dim); }
+      .legend .lg-item { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; }
+      .swatch { display: inline-block; height: 0.75rem; width: 1.5rem; border-radius: 3px; flex-shrink: 0; }
+      .swatch.big { height: 0.875rem; width: 1.75rem; }
+
+      .selected-bar {
+        margin-top: 0.75rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+        border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius);
+        padding: 0.6rem 0.75rem; font-size: 0.875rem;
+      }
+      .selected-bar .acts { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .flag { font-weight: 500; color: var(--accent2); }
+
+      .btn {
+        border-radius: 999px; padding: 0.4rem 1.1rem; font-size: 0.875rem;
+        border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      }
+      .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 500; }
+      .btn.outline-accent { border-color: var(--accent); color: var(--accent); background: transparent; }
+
+      .side { display: flex; flex-direction: column; gap: 1.5rem; }
+      .side h2 { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; margin: 0; }
+      .side h3 { font-size: 0.875rem; font-weight: 700; margin: 1.5rem 0 0; }
+      .side .sub { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.7; color: var(--dim); }
+      .stack { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 1rem; }
+      .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .notice { font-size: 0.875rem; line-height: 1.7; color: var(--accent2); }
+      .error { margin-top: 0.4rem; font-size: 0.875rem; color: var(--accent2); }
+
+      .card {
+        border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius);
+        padding: 0.55rem 0.75rem;
+      }
+      ul.plain { list-style: none; margin: 0.75rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+      .badge { border-radius: 999px; padding: 0.1rem 0.55rem; font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
+      .badge.ok { background: var(--accent); color: var(--surface); }
+      .badge.warn { background: var(--accent2); color: var(--surface); }
+      .badge.na { border: 1px solid var(--border); color: var(--dim); }
+      .rule-label { font-weight: 500; font-size: 0.875rem; }
+      .rule-detail { margin-top: 0.25rem; font-size: 0.875rem; line-height: 1.7; color: var(--dim); }
+
+      .tray-row, .saved-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+      .tray-row .acts, .saved-row .acts { margin-left: auto; display: flex; gap: 0.5rem; }
+      .saved-name { display: block; font-size: 0.875rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 12rem; }
+      .saved-meta { display: block; font-size: 0.75rem; color: var(--dim); }
+
+      .field { display: block; font-size: 0.875rem; color: var(--dim); }
+      .field input, .text-input {
+        margin-top: 0.25rem; width: 100%; border: 1px solid var(--border); background: var(--surface);
+        color: var(--text); border-radius: var(--radius); padding: 0.4rem 0.6rem; font-size: 0.875rem;
+      }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.75rem; }
+      .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.5rem; }
+      .field.small { font-size: 0.75rem; }
+      .save-row { margin-top: 0.75rem; display: flex; gap: 0.5rem; }
+      .save-row .text-input { margin-top: 0; flex: 1; min-width: 0; }
+      .save-row button { flex-shrink: 0; }
+      .dashed { border-style: dashed; }
+      .file-input { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="room-tabs" id="roomTabs" role="group" aria-label="展示室の切り替え"></div>
+      <p class="size-note" id="sizeNote"></p>
+
+      <div class="layout">
+        <section aria-label="平面図">
+          <div id="viewSeg"></div>
+          <div class="plan-wrap" style="margin-top:0.75rem">
+            <svg id="plan" class="plan" role="application" aria-label="平面図。壁パネルをドラッグで移動できます"></svg>
+          </div>
+          <div class="stats" id="stats"></div>
+          <div class="legend" id="legend" aria-label="壁の色の凡例"></div>
+          <div id="selectedBar"></div>
+        </section>
+
+        <div class="side">
+          <section aria-label="プリセット配置">
+            <h2>プリセット配置</h2>
+            <div class="stack">
+              <div id="outerSeg"></div>
+              <div id="centerSeg"></div>
+              <div id="patternSegWrap"></div>
+              <div class="btn-row">
+                <button type="button" class="btn primary" id="applyPresetBtn">この形で配置する</button>
+                <button type="button" class="btn" id="clearAllBtn">すべて外す</button>
+                <button type="button" class="btn" id="applyBasicBtn">基本配置に戻す</button>
+              </div>
+              <p class="notice" id="notice" role="status" style="margin:0"></p>
+            </div>
+          </section>
+
+          <section aria-label="配置ルールの確認">
+            <h2>配置ルールの確認</h2>
+            <ul class="plain" id="ruleList"></ul>
+          </section>
+
+          <section aria-label="未配置の壁">
+            <h2>未配置の壁</h2>
+            <p class="sub">「＋ 置く」を押すと、中央の十字ラインの空いているところに置かれます。十字がいっぱいのときは置けません。</p>
+            <ul class="plain" id="trayList"></ul>
+          </section>
+
+          <section aria-label="保存した配置">
+            <h2>配置を保存・比較</h2>
+            <div class="save-row">
+              <input id="layoutName" class="text-input" type="text" placeholder="例：春の企画展 案A" aria-label="保存する配置の名前" />
+              <button type="button" class="btn primary" id="saveNamedBtn">現在の配置を保存</button>
+            </div>
+            <p class="error" id="nameError" style="display:none"></p>
+            <ul class="plain" id="savedList"></ul>
+            <div class="btn-row" style="margin-top:0.75rem">
+              <button type="button" class="btn outline-accent" id="exportBtn">ファイルに書き出す</button>
+              <button type="button" class="btn" id="importBtn">ファイルから読み込む</button>
+              <input type="file" id="importFile" class="file-input" accept="application/json,.json" aria-label="書き出したファイルを読み込む" />
+            </div>
+            <p class="sub">書き出しファイルには、全室の現在の配置・保存した配置・部屋と壁の設定が入ります。別の端末やブラウザでも、そのファイルを読み込めば続きから使えます。</p>
+          </section>
+
+          <section aria-label="部屋と壁の設定">
+            <h2>部屋と壁の設定</h2>
+            <p class="sub">部屋の寸法は実寸（全室とも縦9.45m）で登録済みです。展示室2は中央の十字のレールが短いだけで、側面の長さは周りの部屋と同じです。必要に応じて書き換えられます。</p>
+            <div class="grid2">
+              <label class="field">横幅（m）
+                <input id="cfgW" type="text" inputmode="decimal" aria-label="部屋の横幅（m）" />
+              </label>
+              <label class="field">縦（奥行）（m）
+                <input id="cfgD" type="text" inputmode="decimal" aria-label="部屋の縦（奥行）（m）" />
+              </label>
+            </div>
+            <p class="error" id="cfgError" style="display:none"></p>
+            <button type="button" class="btn primary" id="applyCfgBtn" style="margin-top:0.75rem">寸法を適用する</button>
+
+            <h3 id="typeListTitle">壁の種類</h3>
+            <p class="sub">枚数を減らすと、超えた分の配置は取り除かれます。扉付きは「本体＋扉部分」の長さで1枚として扱います。</p>
+            <ul class="plain" id="typeList"></ul>
+
+            <div class="card dashed" style="margin-top:0.75rem">
+              <p style="margin:0; font-size:0.875rem; font-weight:500">壁の種類を追加</p>
+              <div class="grid3">
+                <label class="field small">本体（mm）
+                  <input id="ntMain" type="text" inputmode="numeric" placeholder="1350" aria-label="追加する壁の本体の長さ（mm）" />
+                </label>
+                <label class="field small">扉部分（mm）
+                  <input id="ntDoor" type="text" inputmode="numeric" value="0" aria-label="追加する壁の扉部分の長さ（mm）" />
+                </label>
+                <label class="field small">枚数
+                  <input id="ntCount" type="text" inputmode="numeric" aria-label="追加する壁の枚数" />
+                </label>
+              </div>
+              <p class="error" id="ntError" style="display:none"></p>
+              <button type="button" class="btn outline-accent" id="addTypeBtn" style="margin-top:0.5rem">追加する</button>
+            </div>
+          </section>
+        </div>
+      </div>
+      <p class="intro">
+        可動壁の入れ替えを平面図で試すシミュレーションです。壁はドラッグで移動、タップで選択できます。各室の壁の在庫（長さ・扉付き・枚数）は実際の枚数で登録済みです。プリセットは各室の配置ルール（固定位置・上限枚数・扉の畳み方など）に沿って組み、「配置ルールの確認」で現在の配置がルールに合っているかを見られます。扉付きの壁は、選択すると「扉を畳む」で扉部分を畳んだ長さとして使え、「180°回転」で扉部分が付く端を反対側に入れ替えられます。部屋の寸法は実寸（全室とも縦9.45m。展示室2は中央の十字のレールが短いだけで、側面の長さは周りの部屋と同じ）で、向きは平面図を右へ90°回転させた状態に合わせています。壁は外周と中央の十字（破線）のライン上にだけ置けます。ドラッグすると一番近いラインに吸着します。「未配置の壁」から置くと、中央の十字ラインの空いているところに、すでにある壁の続きとして入ります。壁同士が重なる配置にはならず、ドラッグや回転でも重なる位置には置けません（十字の交点や角で直交する壁が接するのは重なりではありません）。壁が部屋からはみ出す配置はできません（ただし展示室3は上の壁と下の壁が、一番右で少しはみ出てもよいルールで、その分まで置けます。展示室2の上の壁は合計7.64mで部屋幅7.425mを約0.22m超えますが、下向きのコの字に組むため、超える分を左右に分けると片側約0.11mで壁の厚み0.18mの範囲内に収まるので、厚みとして計算して収まる扱いにしています）。上の壁は全室とも壁の厚み分だけ上に上げて配置し、縦の壁はその下端のところで止まります。下の壁は壁の厚み分だけ下に下げて配置し、その上端が縦の壁の下端とちょうどそろうので、縦の壁7枚がすき間なく収まります（展示室1の左の壁は消火栓のルールで最大6枚です）。配置の座標はmm単位で保たれるため、壁をすき間なく並べても継ぎ目がずれることはありません。3室とも奥行と上下の壁の位置が同じなので、部屋を並べて表示しても上下のラインがツライチにそろいます。壁はサイズごとに色分けしています（平面図の下の凡例で確認できます）。基本配置は、下の壁以外に基本の壁が入った状態です（下の壁はなし、展示室1のみ下の左端に固定2枚。中央の十字は含みません）。<strong>この公開用では、配置はこのページを開いている間だけ保持されます。残したい配置は「配置を保存・比較」から名前を付けて保存し、ファイルに書き出してください（書き出したファイルは読み込んで復元できます）。</strong>
+      </p>
+    </main>
+    <script>
+      "use strict";
+      // ------------------------------------------------------------------
+      // Constants — room data and placement rules (same as the Muse版).
+      // ------------------------------------------------------------------
+      var ROOM_META = {
+        1: { name: "展示室1", caption: "逆コの字 ＋ 十字", sizeNote: "7.91m × 9.45m（縦9.45m・90㎡）／天井高 3m（入って右側の壁面は3.5m）", defaultOuter: "gyaku", defaultCenter: "juuji" },
+        2: { name: "展示室2", caption: "ロの字 ＋ 十字（下短め）", sizeNote: "7.425m × 9.45m（縦9.45m・周りの部屋と同じ。短いのは中央の十字のレールだけ）／天井高 3m（左右・奥の壁面は3.5m）", defaultOuter: "ro", defaultCenter: "juujiShort" },
+        3: { name: "展示室3", caption: "コの字 ＋ 十字", sizeNote: "9.075m × 9.45m（縦9.45m・110㎡）／天井高 3m（入って左側の壁面は3.5m）", defaultOuter: "ko", defaultCenter: "juuji" },
+      };
+      var ROOM_DEFAULTS = {
+        1: { widthM: 7.91, depthM: 9.45 },
+        2: { widthM: 7.425, depthM: 9.45 },
+        3: { widthM: 9.075, depthM: 9.45 },
+      };
+      // The rooms' actual wall inventory (supplied 2026-12-04).
+      var PANEL_SEED = {
+        1: [
+          { mainMm: 1350, doorMm: 0, count: 20 },
+          { mainMm: 1110, doorMm: 0, count: 1 },
+          { mainMm: 1350, doorMm: 524, count: 2 },
+        ],
+        2: [
+          { mainMm: 1350, doorMm: 0, count: 27 },
+          { mainMm: 1120, doorMm: 0, count: 3 },
+          { mainMm: 1120, doorMm: 431, count: 2 },
+          { mainMm: 1350, doorMm: 668, count: 1 },
+        ],
+        3: [
+          { mainMm: 1350, doorMm: 0, count: 24 },
+          { mainMm: 1500, doorMm: 0, count: 1 },
+          { mainMm: 1350, doorMm: 432, count: 2 },
+        ],
+      };
+
+      var WALL_T = 0.18;
+      var TOP_Y = -WALL_T / 2;
+      var ROOM3_TOP_OVERHANG = 0.7;
+      var ROOM2_TOP_SIDE_ALLOWANCE = WALL_T;
+      var LINE_TOL = 0.06;
+      var OVERLAP_TOL = 0.06;
+
+      var rF = function (v) { return Math.round(v * 1000) / 1000; };
+      var fmt = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
+      var fmt2 = function (v) { return (Math.round(v * 100) / 100).toFixed(2); };
+      var keyOf = function (t, n) { return t + ":" + n; };
+      var typeLabel = function (t) {
+        return t.doorMm > 0 ? "扉付き " + t.mainMm + "＋" + t.doorMm + "mm" : t.mainMm + "mm";
+      };
+      function panelColor(t) {
+        if (t.doorMm > 0) {
+          var total = t.mainMm + t.doorMm;
+          if (total <= 1600) return "var(--wall-door-s)";
+          if (total <= 1900) return "var(--wall-door-m)";
+          return "var(--wall-door-l)";
+        }
+        if (t.mainMm === 1350) return "var(--wall)";
+        if (t.mainMm < 1350) return "var(--wall-short)";
+        return "var(--wall-long)";
+      }
+      var effLenM = function (t, folded) {
+        return (folded ? t.mainMm : t.mainMm + t.doorMm) / 1000;
+      };
+      var fitCount = function (spanM, lenM) {
+        return Math.max(0, Math.floor((spanM + 0.001) / lenM));
+      };
+
+      // ------------------------------------------------------------------
+      // State — kept in memory for this page session; export/import via
+      // JSON file moves it between devices and browsers.
+      // ------------------------------------------------------------------
+      var state = { rooms: [], panelTypes: [], savedLayouts: [] };
+      var nextTypeId = 1;
+      var nextSavedId = 1;
+
+      function typesOfRoom(rid) {
+        return state.panelTypes.filter(function (t) { return t.roomId === rid; });
+      }
+      function roomById(rid) {
+        return state.rooms.find(function (r) { return r.roomId === rid; });
+      }
+      function lenOfRoom(rid) {
+        var m = new Map(typesOfRoom(rid).map(function (t) { return [t.id, t]; }));
+        return function (p) {
+          var t = m.get(p.t);
+          return t ? effLenM(t, p.folded) : 0;
+        };
+      }
+
+      function makePool() {
+        var next = new Map();
+        var take = function (t) {
+          if (!t) return null;
+          var n = next.get(t.id) || 0;
+          if (n >= t.count) return null;
+          next.set(t.id, n + 1);
+          return { t: t, n: n };
+        };
+        return {
+          take: take,
+          takeMany: function (t, count) {
+            var out = [];
+            for (var i = 0; i < count; i++) {
+              var p = take(t);
+              if (!p) break;
+              out.push(p);
+            }
+            return out;
+          },
+          takeFolded: function (t) {
+            var p = take(t);
+            return p ? { t: p.t, n: p.n, folded: true } : null;
+          },
+        };
+      }
+      function toPanel(it, x, y, rot) {
+        var p = { t: it.t.id, n: it.n, x: rF(x), y: rF(y), rot: rot };
+        if (it.folded) p.folded = true;
+        return p;
+      }
+      function hRun(items, y, startX) {
+        var cursor = startX;
+        return items.map(function (it) {
+          var len = effLenM(it.t, it.folded);
+          var p = toPanel(it, cursor + len / 2, y, 0);
+          cursor += len;
+          return p;
+        });
+      }
+      function vRun(items, x, startY) {
+        var cursor = startY;
+        return items.map(function (it) {
+          var len = effLenM(it.t, it.folded);
+          var p = toPanel(it, x, cursor + len / 2, 90);
+          cursor += len;
+          return p;
+        });
+      }
+      function hRunCentered(items, y, roomW) {
+        var total = items.reduce(function (s, it) { return s + effLenM(it.t, it.folded); }, 0);
+        return hRun(items, y, Math.max(0, (roomW - total) / 2));
+      }
+      function vRunCentered(items, x, roomD) {
+        var total = items.reduce(function (s, it) { return s + effLenM(it.t, it.folded); }, 0);
+        return vRun(items, x, Math.max(0, (roomD - total) / 2));
+      }
+
+      // ------------------------------------------------------------------
+      // Rule-based presets (per-room placement rules, 2026-12-04).
+      // ------------------------------------------------------------------
+      function buildRulePreset(room, types, outer, center, room2Pattern, skipBottom) {
+        skipBottom = !!skipBottom;
+        var W = room.widthM, D = room.depthM;
+        var pool = makePool();
+        var panels = [], notes = [];
+        var find = function (mainMm, doorMm) {
+          return types.find(function (t) { return t.mainMm === mainMm && t.doorMm === doorMm; });
+        };
+        var plain1350 = find(1350, 0);
+        var anyDoor = types.find(function (t) { return t.doorMm > 0; });
+        var edge = WALL_T / 2;
+        var bottomY = D + edge;
+        var sideSpan = D;
+        var cx = W / 2, cy = D / 2;
+        var hasTop = outer !== "none";
+        var hasBottom = outer !== "none";
+        var hasLeft = outer === "gyaku" || outer === "ro";
+        var hasRight = outer === "ko" || outer === "ro";
+        var wantH = center === "juuji" || center === "juujiShort" || center === "yoko";
+        var wantV = center === "juuji" || center === "juujiShort" || center === "tate";
+
+        if (room.roomId === 1) {
+          var t1110 = find(1110, 0);
+          if (wantH) {
+            var d1 = pool.take(anyDoor), d2 = pool.take(anyDoor);
+            var mids = pool.takeMany(plain1350, 3);
+            if (d1 && d2 && mids.length === 3) {
+              panels.push.apply(panels, hRunCentered([d1].concat(mids, [d2]), cy, W));
+            } else {
+              notes.push("中央の横仕切り（扉付き×2＋1350×3）の在庫が足りませんでした。");
+            }
+          }
+          if (hasTop) {
+            var special = pool.take(t1110);
+            var fills = pool.takeMany(plain1350, fitCount(W - 1.11, 1.35));
+            panels.push.apply(panels, hRun(fills, TOP_Y, 0));
+            if (special) {
+              panels.push(toPanel(special, W - 1.11 / 2, TOP_Y, 0));
+            } else {
+              notes.push("1110mmの壁が在庫になく、上の右端に置けませんでした。");
+            }
+            var topTotal = fills.length * 1.35 + (special ? 1.11 : 0);
+            if (W - topTotal > 0.05) {
+              notes.push("上の壁は合計 " + fmt2(topTotal) + " mで、部屋幅 " + fmt(W) + " mとの差が " + fmt2(W - topTotal) + " mあります。");
+            }
+          }
+          if (hasBottom) {
+            var bfills = pool.takeMany(plain1350, skipBottom ? 2 : fitCount(W, 1.35));
+            panels.push.apply(panels, hRun(bfills, bottomY, 0));
+            if (bfills.length < 2) notes.push("下の左端に置く1350mmの壁が2枚そろいませんでした。");
+          }
+          if (hasLeft) {
+            var count = Math.min(6, fitCount(sideSpan - 0.9, 1.35));
+            panels.push.apply(panels, vRun(pool.takeMany(plain1350, count), edge, 0));
+          }
+          if (hasRight) {
+            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), W - edge, 0));
+          }
+          if (wantV) {
+            var rest = pool.takeMany(plain1350, fitCount(D * 0.55, 1.35));
+            panels.push.apply(panels, vRunCentered(rest, cx, D));
+          }
+        } else if (room.roomId === 2) {
+          var plain1120 = find(1120, 0);
+          var doorSmall = find(1120, 431);
+          var doorBig = find(1350, 668);
+          if (hasTop) {
+            var a = pool.takeMany(plain1350, 2);
+            var b = pool.take(plain1120);
+            var c = pool.takeMany(plain1350, 2);
+            var f = pool.take(plain1120);
+            if (a.length === 2 && b && c.length === 2 && f) {
+              var items = a.concat([b], c, [f]);
+              var total2 = items.reduce(function (s, it) { return s + effLenM(it.t, it.folded); }, 0);
+              panels.push.apply(panels, hRun(items, TOP_Y, (W - total2) / 2));
+              var perSide = (total2 - W) / 2;
+              if (perSide > ROOM2_TOP_SIDE_ALLOWANCE + 0.005) {
+                notes.push("上の壁は合計 " + fmt2(total2) + " mで、部屋幅 " + fmt(W) + " mを超える分を左右に分けても片側 約 " + fmt2(perSide) + " mとなり、壁の厚み " + fmt(WALL_T) + " mを超えるため収まりません。");
+              } else if (perSide > 0.005) {
+                notes.push("上の壁は1350×4＋1120×2（合計 " + fmt2(total2) + " m）で組んでいます。部屋幅 " + fmt(W) + " mを超える約 " + fmt2(total2 - W) + " mは、下向きのコの字に組むため左右に分けると片側 約 " + fmt2(perSide) + " mで、壁の厚み " + fmt(WALL_T) + " mの範囲内に収まります。");
+              } else {
+                notes.push("上の壁は1350×4＋1120×2（合計 " + fmt2(total2) + " m）で組んでいます。部屋幅 " + fmt(W) + " mに収まっています。");
+              }
+            } else {
+              notes.push("上の壁（扉なし1120×2＋1350×4）の在庫が足りませんでした。");
+            }
+          }
+          if (wantH) {
+            if (room2Pattern === 1) {
+              var big = pool.take(doorBig);
+              var mids1 = pool.takeMany(plain1350, 2);
+              var m1120 = pool.take(plain1120);
+              var small = pool.take(doorSmall);
+              if (big && mids1.length === 2 && m1120 && small) {
+                panels.push.apply(panels, hRunCentered([big].concat(mids1, [m1120, small]), cy, W));
+              } else {
+                notes.push("パターン1（大きい扉＋1350×2＋1120＋小さい扉）の在庫が足りませんでした。");
+              }
+            } else {
+              var items2 = [], ok = true;
+              for (var i2 = 0; i2 < 3; i2++) {
+                var p1350 = pool.take(plain1350);
+                var p1120 = pool.take(plain1120) || pool.takeFolded(doorSmall);
+                if (!p1350 || !p1120) { ok = false; break; }
+                items2.push(p1350, p1120);
+              }
+              if (ok) {
+                panels.push.apply(panels, hRunCentered(items2, cy, W));
+                notes.push("パターン2は、閉めたときに左右へ約5cmずつ隙間が空く想定の組み合わせです。");
+              } else {
+                notes.push("パターン2（1350×3＋1120×3）の在庫が足りませんでした。");
+              }
+            }
+          }
+          if (hasRight) {
+            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), W - edge, 0));
+          }
+          if (hasBottom && !skipBottom) {
+            panels.push.apply(panels, hRun(pool.takeMany(plain1350, fitCount(W, 1.35)), bottomY, 0));
+          }
+          if (hasLeft) {
+            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), edge, 0));
+          }
+          if (wantV) {
+            var items3 = pool.takeMany(plain1350, 3);
+            panels.push.apply(panels, vRun(items3, cx, Math.max(0, cy - 2.7)));
+          }
+        } else {
+          var t1500 = find(1500, 0);
+          if (wantH) {
+            var e1 = pool.take(anyDoor), e2 = pool.take(anyDoor);
+            var mids3 = pool.takeMany(plain1350, 4);
+            if (e1 && e2 && mids3.length === 4) {
+              panels.push.apply(panels, hRun([e1].concat(mids3, [e2]), cy, 0));
+              notes.push("中央の横仕切りは左端から配置し、右端の扉付きが右の壁を突き抜けないようにしました。");
+            } else {
+              notes.push("中央の横仕切り（扉付き×2＋1350×4）の在庫が足りませんでした。");
+            }
+          }
+          if (hasTop) {
+            var first = pool.take(t1500);
+            if (first) {
+              var items4 = [first], total4 = 1.5;
+              while (total4 + 1.35 <= W + ROOM3_TOP_OVERHANG + 0.001) {
+                var p4 = pool.take(plain1350);
+                if (!p4) break;
+                items4.push(p4);
+                total4 += 1.35;
+              }
+              panels.push.apply(panels, hRun(items4, TOP_Y, 0));
+              if (total4 > W + 0.005) {
+                notes.push("上の壁は合計 " + fmt2(total4) + " mで、一番右が部屋幅 " + fmt(W) + " mから約 " + fmt2(total4 - W) + " mはみ出しています（展示室3ではこの少しのはみ出しは問題ないルールです）。");
+              } else if (W - total4 > 0.05) {
+                notes.push("上の壁は合計 " + fmt2(total4) + " mで、部屋幅 " + fmt(W) + " mとの差が約 " + fmt2(W - total4) + " mあります。");
+              }
+            } else {
+              notes.push("1500mmの壁が在庫になく、上の左端に置けませんでした。");
+            }
+          }
+          if (hasRight) {
+            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), W - edge, 0));
+          }
+          if (hasBottom && !skipBottom) {
+            var items5 = [], total5 = 0;
+            while (total5 + 1.35 <= W + ROOM3_TOP_OVERHANG + 0.001) {
+              var p5 = pool.take(plain1350);
+              if (!p5) break;
+              items5.push(p5);
+              total5 += 1.35;
+            }
+            panels.push.apply(panels, hRun(items5, bottomY, 0));
+            if (total5 > W + 0.005) {
+              notes.push("下の壁は合計 " + fmt2(total5) + " mで、一番右が部屋幅 " + fmt(W) + " mから約 " + fmt2(total5 - W) + " mはみ出しています（展示室3では上の壁と同様、この少しのはみ出しは問題ないルールです）。");
+            }
+          }
+          if (hasLeft) {
+            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), edge, 0));
+          }
+          if (wantV) {
+            var rest3 = pool.takeMany(plain1350, fitCount(D * 0.55, 1.35));
+            panels.push.apply(panels, vRunCentered(rest3, cx, D));
+          }
+        }
+        return { panels: panels, notes: notes };
+      }
+
+      // ------------------------------------------------------------------
+      // Rule checks
+      // ------------------------------------------------------------------
+      function describePanel(p, typeById) {
+        var t = typeById.get(p.t);
+        if (!t) return "不明な壁";
+        if (p.folded) return t.mainMm + "（扉を畳む）";
+        return t.doorMm > 0 ? "扉付き" + t.mainMm + "+" + t.doorMm : "" + t.mainMm;
+      }
+      function checkRules(room, panels, types) {
+        var typeById = new Map(types.map(function (t) { return [t.id, t]; }));
+        var W = room.widthM, D = room.depthM;
+        var typeOf = function (p) { return typeById.get(p.t); };
+        var len = function (p) { var t = typeOf(p); return t ? effLenM(t, p.folded) : 0; };
+        var top = panels.filter(function (p) { return p.rot === 0 && p.y <= 1.0; }).sort(function (a, b) { return a.x - b.x; });
+        var bottom = panels.filter(function (p) { return p.rot === 0 && p.y >= D - 1.0; }).sort(function (a, b) { return a.x - b.x; });
+        var left = panels.filter(function (p) { return p.rot === 90 && p.x <= 1.0; }).sort(function (a, b) { return a.y - b.y; });
+        var right = panels.filter(function (p) { return p.rot === 90 && p.x >= W - 1.0; }).sort(function (a, b) { return a.y - b.y; });
+        var centerH = panels.filter(function (p) { return p.rot === 0 && Math.abs(p.y - D / 2) <= 1.0; }).sort(function (a, b) { return a.x - b.x; });
+        var sum = function (ps) { return ps.reduce(function (s, p) { return s + len(p); }, 0); };
+        var composition = function (ps) { return ps.map(function (p) { return describePanel(p, typeById); }).join("・"); };
+        var isPlain = function (p, mainMm) { var t = typeOf(p); return !!t && t.mainMm === mainMm && t.doorMm === 0 && !p.folded; };
+        var countsAs = function (p, mainMm) { var t = typeOf(p); if (!t || t.mainMm !== mainMm) return false; return t.doorMm === 0 || !!p.folded; };
+        var isDoor = function (p) { var t = typeOf(p); return !!t && t.doorMm > 0 && !p.folded; };
+        var items = [];
+
+        if (room.roomId === 1) {
+          items.push(left.length === 0
+            ? { label: "左の壁は最大6枚", status: "na", detail: "左の壁はまだ置かれていません。" }
+            : { label: "左の壁は最大6枚", status: left.length <= 6 ? "ok" : "warn", detail: "現在 " + left.length + " 枚（上限6枚）" });
+          if (left.length === 0) {
+            items.push({ label: "左下（消火栓）は開ける", status: "na", detail: "左の壁はまだ置かれていません。" });
+          } else {
+            var lowest = Math.max.apply(null, left.map(function (p) { return p.y + len(p) / 2; }));
+            var open = D - lowest;
+            items.push({ label: "左下（消火栓）は開ける", status: open >= 0.5 ? "ok" : "warn", detail: "左下の開き 約 " + fmt2(Math.max(0, open)) + " m" });
+          }
+          var firstBottom = bottom[0];
+          items.push(bottom.length >= 2 && firstBottom && firstBottom.x - len(firstBottom) / 2 <= 0.35
+            ? { label: "下の左端に2枚固定", status: "ok", detail: "左端から " + composition(bottom.slice(0, 2)) + " が入っています。" }
+            : { label: "下の左端に2枚固定", status: bottom.length === 0 ? "na" : "warn", detail: bottom.length === 0 ? "下の壁はまだ置かれていません。" : "現在の下の壁：" + composition(bottom) });
+          var lastTop = top[top.length - 1];
+          var lastType = lastTop ? typeOf(lastTop) : undefined;
+          items.push(lastTop && lastType && lastType.mainMm === 1110 && lastType.doorMm === 0 && lastTop.x + len(lastTop) / 2 >= W - 0.35
+            ? { label: "上の右端は1110mm固定", status: "ok", detail: "右端に1110mmが入っています。" }
+            : { label: "上の右端は1110mm固定", status: top.length === 0 ? "na" : "warn", detail: top.length === 0 ? "上の壁はまだ置かれていません。" : "現在の右端は " + (lastTop ? describePanel(lastTop, typeById) : "なし") + " です。" });
+          if (centerH.length === 0) {
+            items.push({ label: "中央の横仕切り（両端扉付き＋1350×3）", status: "na", detail: "横仕切りは置かれていません。" });
+          } else {
+            var mids = centerH.slice(1, -1);
+            var okc = centerH.length === 5 && isDoor(centerH[0]) && isDoor(centerH[centerH.length - 1]) && mids.every(function (p) { return isPlain(p, 1350); });
+            items.push({ label: "中央の横仕切り（両端扉付き＋1350×3）", status: okc ? "ok" : "warn", detail: "現在の並び：" + composition(centerH) });
+          }
+        } else if (room.roomId === 2) {
+          var c1350 = top.filter(function (p) { return isPlain(p, 1350); }).length;
+          var c1120 = top.filter(function (p) { return isPlain(p, 1120); }).length;
+          var others = top.length - c1350 - c1120;
+          var topPerSide = (sum(top) - W) / 2;
+          var topFits = sum(top) <= W + 0.005 || topPerSide <= ROOM2_TOP_SIDE_ALLOWANCE + 0.005;
+          items.push(top.length === 0
+            ? { label: "上の壁は扉なし1120×2＋1350×4で閉める", status: "na", detail: "上の壁はまだ置かれていません。" }
+            : {
+                label: "上の壁は扉なし1120×2＋1350×4で閉める",
+                status: c1350 === 4 && c1120 === 2 && others === 0 && topFits ? "ok" : "warn",
+                detail: sum(top) > W + 0.005 && topPerSide <= ROOM2_TOP_SIDE_ALLOWANCE + 0.005
+                  ? "現在 1350が" + c1350 + "枚・1120が" + c1120 + "枚／合計 " + fmt2(sum(top)) + " m。部屋幅 " + fmt(W) + " mを超える約 " + fmt2(sum(top) - W) + " mは、下向きのコの字に組むため左右に分けると片側 約 " + fmt2(topPerSide) + " mで、壁の厚み " + fmt(WALL_T) + " mの範囲内に収まります"
+                  : sum(top) > W + 0.005
+                    ? "現在 1350が" + c1350 + "枚・1120が" + c1120 + "枚／合計 " + fmt2(sum(top)) + " m（部屋幅 " + fmt(W) + " mを超える分を左右に分けても片側 約 " + fmt2(topPerSide) + " mで、壁の厚み " + fmt(WALL_T) + " mを超えています）"
+                    : "現在 1350が" + c1350 + "枚・1120が" + c1120 + "枚／合計 " + fmt2(sum(top)) + " m（部屋幅 " + fmt(W) + " m、差 " + fmt2(Math.abs(W - sum(top))) + " m）",
+              });
+          items.push(left.length === 0 && right.length === 0
+            ? { label: "縦の壁は左右とも1350×7枚まで", status: "na", detail: "縦は " + fmt(D) + " m（周りの部屋と同じ長さ）です。縦の壁はまだ置かれていません。" }
+            : { label: "縦の壁は左右とも1350×7枚まで", status: left.length <= 7 && right.length <= 7 ? "ok" : "warn", detail: "縦は " + fmt(D) + " m（周りの部屋と同じ長さ）。現在 左 " + left.length + " 枚・右 " + right.length + " 枚（各上限7枚）" });
+          if (centerH.length === 0) {
+            items.push({ label: "中央の横仕切り（パターン1／パターン2）", status: "na", detail: "横仕切りは置かれていません。" });
+          } else {
+            var first = centerH[0], last = centerH[centerH.length - 1];
+            var ft = typeOf(first), lt = typeOf(last);
+            var mids2 = centerH.slice(1, -1);
+            var pattern1 = centerH.length === 5 && !!ft && ft.mainMm === 1350 && ft.doorMm === 668 && !first.folded && !!lt && lt.mainMm === 1120 && lt.doorMm === 431 && !last.folded && mids2.filter(function (p) { return isPlain(p, 1350); }).length === 2 && mids2.filter(function (p) { return countsAs(p, 1120); }).length === 1;
+            var pattern2 = centerH.length === 6 && centerH.every(function (p) { return !isDoor(p); }) && centerH.filter(function (p) { return countsAs(p, 1350); }).length === 3 && centerH.filter(function (p) { return countsAs(p, 1120); }).length === 3;
+            items.push({
+              label: "中央の横仕切り（パターン1／パターン2）",
+              status: pattern1 || pattern2 ? "ok" : "warn",
+              detail: pattern1 ? "パターン1に一致：" + composition(centerH) : pattern2 ? "パターン2に一致（左右に約5cmずつ隙間が空く想定）：" + composition(centerH) : "どちらのパターンにも一致しません：" + composition(centerH),
+            });
+          }
+        } else {
+          var firstTop = top[0];
+          var firstType = firstTop ? typeOf(firstTop) : undefined;
+          items.push(firstTop && firstType && firstType.mainMm === 1500 && firstType.doorMm === 0 && firstTop.x - len(firstTop) / 2 <= 0.35
+            ? { label: "上の左端は1500mm固定", status: "ok", detail: "左端に1500mmが入っています。" }
+            : { label: "上の左端は1500mm固定", status: top.length === 0 ? "na" : "warn", detail: top.length === 0 ? "上の壁はまだ置かれていません。" : "現在の左端は " + (firstTop ? describePanel(firstTop, typeById) : "なし") + " です。" });
+          items.push(top.length === 0
+            ? { label: "上の壁は一番右の少しのはみ出し可", status: "na", detail: "上の壁はまだ置かれていません。" }
+            : sum(top) > W + ROOM3_TOP_OVERHANG + 0.005
+              ? { label: "上の壁は一番右の少しのはみ出し可", status: "warn", detail: "合計 " + fmt2(sum(top)) + " mで、部屋幅 " + fmt(W) + " mを約 " + fmt2(sum(top) - W) + " m超えています。「少し」のはみ出し（" + fmt(ROOM3_TOP_OVERHANG) + " mまで）の範囲を超えています。" }
+              : sum(top) > W + 0.005
+                ? { label: "上の壁は一番右の少しのはみ出し可", status: "ok", detail: "合計 " + fmt2(sum(top)) + " mで、一番右が部屋幅 " + fmt(W) + " mから約 " + fmt2(sum(top) - W) + " mはみ出していますが、展示室3では問題ないルールです。" }
+                : { label: "上の壁は一番右の少しのはみ出し可", status: "ok", detail: "合計 " + fmt2(sum(top)) + " mで、部屋幅 " + fmt(W) + " mに収まっています。" });
+          items.push(bottom.length === 0
+            ? { label: "下の壁は一番右の少しのはみ出し可", status: "na", detail: "下の壁はまだ置かれていません。" }
+            : sum(bottom) > W + ROOM3_TOP_OVERHANG + 0.005
+              ? { label: "下の壁は一番右の少しのはみ出し可", status: "warn", detail: "合計 " + fmt2(sum(bottom)) + " mで、部屋幅 " + fmt(W) + " mを約 " + fmt2(sum(bottom) - W) + " m超えています。「少し」のはみ出し（" + fmt(ROOM3_TOP_OVERHANG) + " mまで）の範囲を超えています。" }
+              : sum(bottom) > W + 0.005
+                ? { label: "下の壁は一番右の少しのはみ出し可", status: "ok", detail: "合計 " + fmt2(sum(bottom)) + " mで、一番右が部屋幅 " + fmt(W) + " mから約 " + fmt2(sum(bottom) - W) + " mはみ出していますが、展示室3では上の壁と同様に問題ないルールです。" }
+                : { label: "下の壁は一番右の少しのはみ出し可", status: "ok", detail: "合計 " + fmt2(sum(bottom)) + " mで、部屋幅 " + fmt(W) + " mに収まっています。" });
+          if (centerH.length === 0) {
+            items.push({ label: "中央の横仕切り（両端扉付き＋1350×4）", status: "na", detail: "横仕切りは置かれていません。" });
+          } else {
+            var mids3 = centerH.slice(1, -1);
+            var ok3 = centerH.length === 6 && isDoor(centerH[0]) && isDoor(centerH[centerH.length - 1]) && mids3.every(function (p) { return isPlain(p, 1350); });
+            items.push({ label: "中央の横仕切り（両端扉付き＋1350×4）", status: ok3 ? "ok" : "warn", detail: "現在の並び：" + composition(centerH) });
+          }
+        }
+        return items;
+      }
+
+      // ------------------------------------------------------------------
+      // Overlap / out-of-room checks. Room 2 skips the overlap check
+      // (user request, 2026-12-04); out-of-room still applies everywhere.
+      // ------------------------------------------------------------------
+      function findProblems(room, panels, lenOf) {
+        var bad = new Set();
+        var rects = panels.map(function (p) {
+          var len = lenOf(p);
+          var hw = p.rot === 0 ? len / 2 : WALL_T / 2;
+          var hh = p.rot === 0 ? WALL_T / 2 : len / 2;
+          return { p: p, x0: p.x - hw, x1: p.x + hw, y0: p.y - hh, y1: p.y + hh };
+        });
+        var TOL = 0.06;
+        rects.forEach(function (r) {
+          var onTopLine = r.p.rot === 0 && Math.abs(r.p.y - TOP_Y) <= 0.06;
+          var onBottomLine = r.p.rot === 0 && Math.abs(r.p.y - (room.depthM + WALL_T / 2)) <= 0.06;
+          var leftLimit = room.roomId === 2 && onTopLine ? -ROOM2_TOP_SIDE_ALLOWANCE : 0;
+          var rightLimit = room.roomId === 3 && (onTopLine || onBottomLine)
+            ? room.widthM + ROOM3_TOP_OVERHANG
+            : room.roomId === 2 && onTopLine ? room.widthM + ROOM2_TOP_SIDE_ALLOWANCE : room.widthM;
+          var bottomLimit = onBottomLine ? room.depthM + WALL_T : room.depthM;
+          var topLimit = onTopLine ? -WALL_T : 0;
+          if (r.x0 < leftLimit - TOL || r.y0 < topLimit - TOL || r.x1 > rightLimit + TOL || r.y1 > bottomLimit + TOL) {
+            bad.add(keyOf(r.p.t, r.p.n));
+          }
+        });
+        if (room.roomId !== 2) {
+          for (var a = 0; a < rects.length; a++) {
+            for (var b = a + 1; b < rects.length; b++) {
+              var ra = rects[a], rb = rects[b];
+              var ox = Math.min(ra.x1, rb.x1) - Math.max(ra.x0, rb.x0);
+              var oy = Math.min(ra.y1, rb.y1) - Math.max(ra.y0, rb.y0);
+              if (ox > 0 && oy > 0 && ox * oy > 0.05) {
+                bad.add(keyOf(ra.p.t, ra.p.n));
+                bad.add(keyOf(rb.p.t, rb.p.n));
+              }
+            }
+          }
+        }
+        return bad;
+      }
+
+      // ------------------------------------------------------------------
+      // Placement restriction: perimeter + centre cross lines only.
+      // ------------------------------------------------------------------
+      function snapToLines(roomIdNum, W, D, p, len) {
+        var edge = WALL_T / 2, half = len / 2;
+        if (p.rot === 0) {
+          var lines = [TOP_Y, D / 2, D + edge];
+          var li = 0;
+          lines.forEach(function (v, i) { if (Math.abs(v - p.y) < Math.abs(lines[li] - p.y)) li = i; });
+          var y = lines[li];
+          var overRight = roomIdNum === 3 && (li === 0 || li === 2) ? ROOM3_TOP_OVERHANG : roomIdNum === 2 && li === 0 ? ROOM2_TOP_SIDE_ALLOWANCE : 0;
+          var overLeft = roomIdNum === 2 && li === 0 ? ROOM2_TOP_SIDE_ALLOWANCE : 0;
+          var min = half - overLeft, max = W + overRight - half;
+          var x = max < min ? W / 2 : Math.min(Math.max(p.x, min), max);
+          return Object.assign({}, p, { x: rF(x), y: rF(y) });
+        }
+        var vlines = [edge, W / 2, W - edge];
+        var vi = 0;
+        vlines.forEach(function (v, i) { if (Math.abs(v - p.x) < Math.abs(vlines[vi] - p.x)) vi = i; });
+        var vx = vlines[vi];
+        var vmin = half, vmax = D - half;
+        var vy = vmax < vmin ? D / 2 : Math.min(Math.max(p.y, vmin), vmax);
+        return Object.assign({}, p, { x: rF(vx), y: rF(vy) });
+      }
+
+      function lineIntervals(panels, excludeKey, rot, lineCoord, lenOf) {
+        var out = [];
+        panels.forEach(function (p) {
+          if (p.rot !== rot) return;
+          if (excludeKey != null && keyOf(p.t, p.n) === excludeKey) return;
+          var lc = rot === 0 ? p.y : p.x;
+          if (Math.abs(lc - lineCoord) > LINE_TOL) return;
+          var c = rot === 0 ? p.x : p.y;
+          var l = lenOf(p);
+          out.push({ start: c - l / 2, end: c + l / 2 });
+        });
+        return out.sort(function (a, b) { return a.start - b.start; });
+      }
+      function lineCentreRange(roomIdNum, W, D, rot, lineCoord, len) {
+        var half = len / 2, edge = WALL_T / 2;
+        if (rot === 0) {
+          var isTop = Math.abs(lineCoord - TOP_Y) <= LINE_TOL;
+          var isBottom = Math.abs(lineCoord - (D + edge)) <= LINE_TOL;
+          var overRight = roomIdNum === 3 && (isTop || isBottom) ? ROOM3_TOP_OVERHANG : roomIdNum === 2 && isTop ? ROOM2_TOP_SIDE_ALLOWANCE : 0;
+          var overLeft = isTop && roomIdNum === 2 ? ROOM2_TOP_SIDE_ALLOWANCE : 0;
+          return { min: half - overLeft, max: W + overRight - half };
+        }
+        return { min: half, max: D - half };
+      }
+      function resolveAlongLine(desired, len, occupied, range) {
+        if (range.max < range.min) return null;
+        var half = len / 2;
+        var fits = function (c) {
+          var s = c - half, e = c + half;
+          return occupied.every(function (iv) { return Math.min(e, iv.end) - Math.max(s, iv.start) <= OVERLAP_TOL; });
+        };
+        var clampC = function (c) { return Math.min(Math.max(c, range.min), range.max); };
+        var c0 = rF(clampC(desired));
+        if (fits(c0)) return c0;
+        var cands = [range.min, range.max];
+        occupied.forEach(function (iv) { cands.push(iv.end + half, iv.start - half); });
+        var best = null;
+        cands.forEach(function (cand) {
+          var c = rF(clampC(cand));
+          if (!fits(c)) return;
+          if (best === null || Math.abs(c - desired) < Math.abs(best - desired)) best = c;
+        });
+        return best;
+      }
+      function placeWithoutOverlap(roomIdNum, W, D, panels, target, lenOf) {
+        var len = lenOf(target), rot = target.rot;
+        var lineCoord = rot === 0 ? target.y : target.x;
+        var desired = rot === 0 ? target.x : target.y;
+        var occupied = lineIntervals(panels, keyOf(target.t, target.n), rot, lineCoord, lenOf);
+        var range = lineCentreRange(roomIdNum, W, D, rot, lineCoord, len);
+        var c = resolveAlongLine(desired, len, occupied, range);
+        if (c === null) return null;
+        return rot === 0 ? Object.assign({}, target, { x: c }) : Object.assign({}, target, { y: c });
+      }
+      function findCrossSpot(roomIdNum, W, D, panels, lenOf, len) {
+        var attempts = [
+          { rot: 0, lineCoord: D / 2, span: W },
+          { rot: 90, lineCoord: W / 2, span: D },
+        ];
+        for (var ai = 0; ai < attempts.length; ai++) {
+          var a = attempts[ai];
+          var occupied = lineIntervals(panels, null, a.rot, a.lineCoord, lenOf);
+          var range = lineCentreRange(roomIdNum, W, D, a.rot, a.lineCoord, len);
+          var first = occupied[0], last = occupied[occupied.length - 1];
+          var desires = last ? [last.end + len / 2, first ? first.start - len / 2 : a.span / 2, a.span / 2] : [a.span / 2];
+          for (var di = 0; di < desires.length; di++) {
+            var c = resolveAlongLine(desires[di], len, occupied, range);
+            if (c !== null) {
+              return a.rot === 0 ? { x: c, y: a.lineCoord, rot: 0 } : { x: a.lineCoord, y: c, rot: 90 };
+            }
+          }
+        }
+        return null;
+      }
+
+      // ------------------------------------------------------------------
+      // Initial state: seed inventory + basic configuration per room.
+      // ------------------------------------------------------------------
+      function initState() {
+        state = { rooms: [], panelTypes: [], savedLayouts: [] };
+        nextTypeId = 1;
+        nextSavedId = 1;
+        [1, 2, 3].forEach(function (rid) {
+          var d = ROOM_DEFAULTS[rid];
+          var room = { roomId: rid, widthM: d.widthM, depthM: d.depthM, layout: [] };
+          state.rooms.push(room);
+          (PANEL_SEED[rid] || []).forEach(function (s) {
+            state.panelTypes.push({ id: nextTypeId++, roomId: rid, mainMm: s.mainMm, doorMm: s.doorMm, count: s.count });
+          });
+          var meta = ROOM_META[rid];
+          room.layout = buildRulePreset(room, typesOfRoom(rid), meta.defaultOuter, "none", 1, true).panels;
+        });
+      }
+
+      // ------------------------------------------------------------------
+      // UI state
+      // ------------------------------------------------------------------
+      var roomId = 1;
+      var viewMode = "single";
+      var selected = null; // "roomId:t:n"
+      var presetSel = {};
+      var room2Pattern = 1;
+      var notice = "";
+      var dragRef = null;
+      var syncedCfgRoom = null;
+
+      function $(id) { return document.getElementById(id); }
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (ch) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+        });
+      }
+      function curRoom() { return roomById(roomId); }
+      function curMeta() { return ROOM_META[roomId]; }
+      function curSel() {
+        var meta = curMeta();
+        return presetSel[roomId] || { outer: meta.defaultOuter, center: meta.defaultCenter };
+      }
+      function viewRoomIds() {
+        return viewMode === "single" ? [roomId] : viewMode === "12" ? [1, 2] : viewMode === "23" ? [2, 3] : [1, 2, 3];
+      }
+      function selParts() {
+        if (!selected) return null;
+        var parts = selected.split(":").map(Number);
+        return parts.length === 3 ? parts : null;
+      }
+      function selectedInfo() {
+        var sp = selParts();
+        if (!sp) return null;
+        var rm = roomById(sp[0]);
+        if (!rm) return null;
+        var key = keyOf(sp[1], sp[2]);
+        var panel = rm.layout.find(function (p) { return keyOf(p.t, p.n) === key; });
+        if (!panel) return null;
+        var type = typesOfRoom(sp[0]).find(function (t) { return t.id === panel.t; });
+        if (!type) return null;
+        return { room: rm, panel: panel, type: type, key: key };
+      }
+
+      function makeSeg(el, label, options, value, onChange) {
+        el.innerHTML = "";
+        var p = document.createElement("p");
+        p.className = "seg-label";
+        p.textContent = label;
+        el.appendChild(p);
+        var wrap = document.createElement("div");
+        wrap.className = "seg";
+        wrap.setAttribute("role", "group");
+        wrap.setAttribute("aria-label", label);
+        options.forEach(function (o) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.textContent = o.label;
+          b.setAttribute("aria-pressed", o.value === value ? "true" : "false");
+          if (o.value === value) b.className = "active";
+          b.addEventListener("click", function () { onChange(o.value); });
+          wrap.appendChild(b);
+        });
+        el.appendChild(wrap);
+      }
+
+      // ------------------------------------------------------------------
+      // Rendering
+      // ------------------------------------------------------------------
+      function renderTabs() {
+        var el = $("roomTabs");
+        el.innerHTML = "";
+        [1, 2, 3].forEach(function (id) {
+          var m = ROOM_META[id];
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "room-tab" + (id === roomId ? " active" : "");
+          b.setAttribute("aria-pressed", id === roomId ? "true" : "false");
+          b.innerHTML = '<span class="rt-name">' + esc(m.name) + '</span><span class="rt-cap">' + esc(m.caption) + "</span>";
+          b.addEventListener("click", function () {
+            roomId = id;
+            selected = null;
+            notice = "";
+            renderAll();
+          });
+          el.appendChild(b);
+        });
+        $("sizeNote").textContent = curMeta().name + "：" + curMeta().sizeNote;
+      }
+
+      function renderSegs() {
+        makeSeg($("viewSeg"), "表示する空間", [
+          { value: "single", label: "展示室ごと" },
+          { value: "12", label: "展示室1＋2" },
+          { value: "23", label: "展示室2＋3" },
+          { value: "123", label: "全室（1＋2＋3）" },
+        ], viewMode, function (v) { viewMode = v; renderSegs(); renderPlan(); });
+        var sel = curSel();
+        makeSeg($("outerSeg"), "外周の形", [
+          { value: "none", label: "なし" },
+          { value: "ko", label: "コの字" },
+          { value: "gyaku", label: "逆コの字" },
+          { value: "ro", label: "ロの字" },
+        ], sel.outer, function (v) {
+          presetSel[roomId] = { outer: v, center: sel.center };
+          renderSegs();
+        });
+        makeSeg($("centerSeg"), "中央の形", [
+          { value: "none", label: "なし" },
+          { value: "juuji", label: "十字" },
+          { value: "juujiShort", label: "十字（下短め）" },
+          { value: "yoko", label: "横仕切りだけ" },
+          { value: "tate", label: "縦の壁だけ" },
+        ], sel.center, function (v) {
+          presetSel[roomId] = { outer: sel.outer, center: v };
+          renderSegs();
+        });
+        var wrap = $("patternSegWrap");
+        if (roomId === 2 && sel.center !== "none" && sel.center !== "tate") {
+          wrap.style.display = "";
+          makeSeg(wrap, "展示室2の中央横仕切り", [
+            { value: "p1", label: "パターン1（扉＋1350×2＋1120＋扉）" },
+            { value: "p2", label: "パターン2（1350×3＋1120×3）" },
+          ], room2Pattern === 1 ? "p1" : "p2", function (v) {
+            room2Pattern = v === "p1" ? 1 : 2;
+            renderSegs();
+          });
+        } else {
+          wrap.style.display = "none";
+          wrap.innerHTML = "";
+        }
+      }
+
+      function renderPlan() {
+        var svg = $("plan");
+        var ids = viewRoomIds();
+        var viewRooms = ids.map(roomById).filter(Boolean);
+        var offsets = new Map();
+        var acc = 0;
+        viewRooms.forEach(function (vr) { offsets.set(vr.roomId, acc); acc += vr.widthM; });
+        var viewW = viewRooms.reduce(function (s, r) { return s + r.widthM; }, 0);
+        var viewD = Math.max.apply(null, [1].concat(viewRooms.map(function (r) { return r.depthM; })));
+        var PAD = 1.7;
+        svg.setAttribute("viewBox", (-PAD) + " " + (-PAD) + " " + (viewW + PAD * 2) + " " + (viewD + PAD * 2));
+        var sp = selParts();
+        var selRoomId = sp ? sp[0] : null;
+        var selKey = sp ? keyOf(sp[1], sp[2]) : null;
+        var html = "";
+        var problemsByRoom = new Map();
+        viewRooms.forEach(function (vr) {
+          problemsByRoom.set(vr.roomId, findProblems(vr, vr.layout, lenOfRoom(vr.roomId)));
+        });
+        viewRooms.forEach(function (vr) {
+          var off = offsets.get(vr.roomId) || 0;
+          var vTypes = new Map(typesOfRoom(vr.roomId).map(function (t) { return [t.id, t]; }));
+          var vProblems = problemsByRoom.get(vr.roomId);
+          html += '<g transform="translate(' + off + ' 0)">';
+          html += '<rect x="0" y="0" width="' + vr.widthM + '" height="' + vr.depthM + '" style="fill:var(--surface)"></rect>';
+          var gx, gy;
+          for (gx = 1; gx < vr.widthM; gx += 1) {
+            html += '<line x1="' + gx + '" y1="0" x2="' + gx + '" y2="' + vr.depthM + '" style="stroke:var(--grid)" stroke-width="0.03"></line>';
+          }
+          for (gy = 1; gy < vr.depthM; gy += 1) {
+            html += '<line x1="0" y1="' + gy + '" x2="' + vr.widthM + '" y2="' + gy + '" style="stroke:var(--grid)" stroke-width="0.03"></line>';
+          }
+          html += '<line x1="' + vr.widthM / 2 + '" y1="0" x2="' + vr.widthM / 2 + '" y2="' + vr.depthM + '" style="stroke:var(--dim)" stroke-width="0.03" stroke-dasharray="0.22 0.14" opacity="0.45"></line>';
+          html += '<line x1="0" y1="' + vr.depthM / 2 + '" x2="' + vr.widthM + '" y2="' + vr.depthM / 2 + '" style="stroke:var(--dim)" stroke-width="0.03" stroke-dasharray="0.22 0.14" opacity="0.45"></line>';
+          html += '<rect x="0" y="0" width="' + vr.widthM + '" height="' + vr.depthM + '" fill="none" style="stroke:var(--border)" stroke-width="0.03"></rect>';
+          html += '<line x1="0" y1="-0.45" x2="' + vr.widthM + '" y2="-0.45" style="stroke:var(--dim)" stroke-width="0.035"></line>';
+          html += '<line x1="0" y1="-0.6" x2="0" y2="-0.3" style="stroke:var(--dim)" stroke-width="0.035"></line>';
+          html += '<line x1="' + vr.widthM + '" y1="-0.6" x2="' + vr.widthM + '" y2="-0.3" style="stroke:var(--dim)" stroke-width="0.035"></line>';
+          html += '<text x="' + vr.widthM / 2 + '" y="-0.7" text-anchor="middle" font-size="0.52" style="fill:var(--dim)">' + fmt(vr.widthM) + " m</text>";
+          if (viewMode !== "single") {
+            html += '<text x="0.25" y="0.85" font-size="0.55" style="fill:var(--dim)">' + esc(ROOM_META[vr.roomId].name) + "</text>";
+          }
+          vr.layout.forEach(function (p) {
+            var t = vTypes.get(p.t);
+            if (!t) return;
+            var Lp = effLenM(t, p.folded);
+            var mainLen = t.mainMm / 1000;
+            var doorLen = p.folded ? 0 : t.doorMm / 1000;
+            var k = keyOf(p.t, p.n);
+            var isSel = selRoomId === vr.roomId && selKey === k;
+            var isBad = vProblems.has(k);
+            var col = panelColor(t);
+            var hingeX = p.flip ? -Lp / 2 + doorLen : -Lp / 2 + mainLen;
+            var doorX = p.flip ? -Lp / 2 : hingeX;
+            var fillCol = isSel ? "var(--accent2)" : col;
+            html += '<g class="panel-g" data-rid="' + vr.roomId + '" data-key="' + k + '" transform="translate(' + p.x + " " + p.y + ") rotate(" + p.rot + ')">';
+            html += '<rect x="' + (-Lp / 2) + '" y="-0.32" width="' + Lp + '" height="0.64" fill="transparent"></rect>';
+            html += '<rect x="' + (-Lp / 2) + '" y="' + (-WALL_T / 2) + '" width="' + Lp + '" height="' + WALL_T + '" rx="0.04" style="fill:' + fillCol + (isBad ? ";stroke:var(--accent2)" : "") + '"' + (isBad ? ' stroke-width="0.055" stroke-dasharray="0.14 0.09"' : "") + "></rect>";
+            if (doorLen > 0) {
+              html += '<rect x="' + doorX + '" y="' + (-WALL_T / 2) + '" width="' + doorLen + '" height="' + WALL_T + '" style="fill:var(--surface);stroke:' + fillCol + '" stroke-width="0.03"></rect>';
+              var d = p.flip
+                ? "M " + doorX + " 0 A " + doorLen + " " + doorLen + " 0 0 0 " + hingeX + " " + doorLen
+                : "M " + (hingeX + doorLen) + " 0 A " + doorLen + " " + doorLen + " 0 0 1 " + hingeX + " " + doorLen;
+              html += '<path d="' + d + '" fill="none" style="stroke:' + fillCol + '" stroke-width="0.03" opacity="0.65"></path>';
+            }
+            var lx1 = (p.flip ? hingeX : -Lp / 2) + 0.06;
+            var lx2 = (p.flip ? Lp / 2 : hingeX) - 0.06;
+            html += '<line x1="' + lx1 + '" y1="0" x2="' + lx2 + '" y2="0" style="stroke:var(--surface)" stroke-width="0.03" opacity="0.55"></line>';
+            if (p.folded) {
+              html += '<text x="0" y="-0.22" text-anchor="middle" font-size="0.32" style="fill:var(--dim)">畳</text>';
+            }
+            html += "</g>";
+          });
+          html += "</g>";
+        });
+        html += '<line x1="-0.45" y1="0" x2="-0.45" y2="' + viewD + '" style="stroke:var(--dim)" stroke-width="0.035"></line>';
+        html += '<line x1="-0.6" y1="0" x2="-0.3" y2="0" style="stroke:var(--dim)" stroke-width="0.035"></line>';
+        html += '<line x1="-0.6" y1="' + viewD + '" x2="-0.3" y2="' + viewD + '" style="stroke:var(--dim)" stroke-width="0.035"></line>';
+        html += '<text x="-0.75" y="' + viewD / 2 + '" text-anchor="middle" font-size="0.52" style="fill:var(--dim)" transform="rotate(-90 -0.75 ' + viewD / 2 + ')">' + fmt(viewD) + " m</text>";
+        var viewPlaced = viewRooms.reduce(function (s, r) { return s + r.layout.length; }, 0);
+        if (viewPlaced === 0) {
+          html += '<text x="' + viewW / 2 + '" y="' + (viewD / 2 - 0.35) + '" text-anchor="middle" font-size="0.5" style="fill:var(--dim)">壁はまだ置かれていません</text>';
+          html += '<text x="' + viewW / 2 + '" y="' + (viewD / 2 + 0.35) + '" text-anchor="middle" font-size="0.42" style="fill:var(--dim)">プリセット配置か「壁を置く」から始めてください</text>';
+        }
+        svg.innerHTML = html;
+        svg.querySelectorAll(".panel-g").forEach(function (g) {
+          g.addEventListener("pointerdown", function (e) {
+            var rid = Number(g.getAttribute("data-rid"));
+            var key = g.getAttribute("data-key");
+            var rm = roomById(rid);
+            var panel = rm && rm.layout.find(function (p) { return keyOf(p.t, p.n) === key; });
+            if (panel) startDrag(e, rm, panel, offsets);
+          });
+        });
+
+        // Stats
+        var viewTotal = viewRooms.reduce(function (s, r) { return s + typesOfRoom(r.roomId).reduce(function (a, t) { return a + t.count; }, 0); }, 0);
+        var viewLen = viewRooms.reduce(function (s, r) { return s + r.layout.reduce(function (a, p) { return a + lenOfRoom(r.roomId)(p); }, 0); }, 0);
+        var viewProblems = 0;
+        problemsByRoom.forEach(function (set) { viewProblems += set.size; });
+        var statsHtml = "<span>配置済み <strong>" + viewPlaced + "</strong> / " + viewTotal + " 枚</span>"
+          + "<span>壁の総延長 <strong>" + fmt2(viewLen) + "</strong> m</span>"
+          + "<span>未配置 <strong>" + (viewTotal - viewPlaced) + "</strong> 枚</span>";
+        if (viewProblems > 0) {
+          statsHtml += '<span class="warn">重なり・はみ出し ' + viewProblems + " 件（破線の壁）</span>";
+        }
+        $("stats").innerHTML = statsHtml;
+
+        // Legend
+        var lg = '<span class="lg-label">壁の色（サイズ別）</span>';
+        viewRooms.forEach(function (vr) {
+          typesOfRoom(vr.roomId).forEach(function (t) {
+            lg += '<span class="lg-item"><span class="swatch" style="background-color:' + panelColor(t) + '"></span>'
+              + (viewMode !== "single" ? esc(ROOM_META[vr.roomId].name) + " " : "") + esc(typeLabel(t)) + "</span>";
+          });
+        });
+        $("legend").innerHTML = lg;
+
+        renderSelectedBar();
+      }
+
+      function renderSelectedBar() {
+        var el = $("selectedBar");
+        var info = selectedInfo();
+        if (!info) { el.innerHTML = ""; return; }
+        var panel = info.panel, type = info.type;
+        var txt = (ROOM_META[info.room.roomId].name) + "の" + typeLabel(type)
+          + "（全長 " + (type.mainMm + type.doorMm) + "mm）の " + (panel.n + 1)
+          + " 枚目　中心：左から " + fmt(panel.x) + " m ／ 上から " + fmt(panel.y) + " m";
+        var html = '<div class="selected-bar"><span>' + esc(txt);
+        if (panel.folded) html += '<span class="flag">　扉を畳んだ状態（' + type.mainMm + "mmとして使用中）</span>";
+        if (panel.flip && !panel.folded) html += '<span class="flag">　扉の向きは180°回転中</span>';
+        html += '</span><span class="acts">';
+        if (type.doorMm > 0) {
+          html += '<button type="button" class="btn outline-accent" id="foldBtn">' + (panel.folded ? "扉を開く" : "扉を畳む") + "</button>";
+        }
+        if (type.doorMm > 0 && !panel.folded) {
+          html += '<button type="button" class="btn outline-accent" id="flipBtn">180°回転</button>';
+        }
+        html += '<button type="button" class="btn outline-accent" id="rotateBtn">90°回転</button>';
+        html += '<button type="button" class="btn" id="removeBtn">外す</button>';
+        html += "</span></div>";
+        el.innerHTML = html;
+        var foldBtn = $("foldBtn");
+        if (foldBtn) foldBtn.addEventListener("click", toggleFoldSelected);
+        var flipBtn = $("flipBtn");
+        if (flipBtn) flipBtn.addEventListener("click", flipSelected);
+        $("rotateBtn").addEventListener("click", rotateSelected);
+        $("removeBtn").addEventListener("click", removeSelected);
+      }
+
+      function renderSide() {
+        // Rule checks for the current room
+        var room = curRoom();
+        var types = typesOfRoom(roomId);
+        var checks = checkRules(room, room.layout, types);
+        $("ruleList").innerHTML = checks.map(function (c) {
+          var badge = c.status === "ok" ? '<span class="badge ok">適合</span>' : c.status === "warn" ? '<span class="badge warn">要確認</span>' : '<span class="badge na">対象なし</span>';
+          return '<li class="card">' + badge + ' <span class="rule-label">' + esc(c.label) + '</span><p class="rule-detail" style="margin-bottom:0">' + esc(c.detail) + "</p></li>";
+        }).join("");
+
+        // Tray
+        if (types.length === 0) {
+          $("trayList").innerHTML = '<li class="sub" style="margin:0">壁の種類が登録されていません。下の設定から追加してください。</li>';
+        } else {
+          $("trayList").innerHTML = "";
+          types.forEach(function (t) {
+            var placed = room.layout.filter(function (p) { return p.t === t.id; }).length;
+            var left = t.count - placed;
+            var li = document.createElement("li");
+            li.className = "card tray-row";
+            li.innerHTML = '<span style="display:inline-flex;align-items:center;gap:0.5rem;font-size:0.875rem"><span class="swatch big" style="background-color:' + panelColor(t) + '"></span><span>' + esc(typeLabel(t)) + '<span style="margin-left:0.5rem;font-size:0.75rem;color:var(--dim)">全長 ' + (t.mainMm + t.doorMm) + "mm ・ 残り " + left + " 枚</span></span></span>";
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn outline-accent";
+            b.textContent = "＋ 置く";
+            b.disabled = left <= 0;
+            b.setAttribute("aria-label", typeLabel(t) + "を1枚置く");
+            b.addEventListener("click", function () { addPanel(t); });
+            var acts = document.createElement("span");
+            acts.className = "acts";
+            acts.appendChild(b);
+            li.appendChild(acts);
+            $("trayList").appendChild(li);
+          });
+        }
+
+        // Saved layouts for the current room
+        var saved = state.savedLayouts.filter(function (s) { return s.roomId === roomId; });
+        if (saved.length === 0) {
+          $("savedList").innerHTML = '<li class="sub" style="margin:0">保存した配置はまだありません。</li>';
+        } else {
+          $("savedList").innerHTML = "";
+          saved.forEach(function (s) {
+            var li = document.createElement("li");
+            li.className = "card saved-row";
+            var dateStr = new Date(s.createdAt).toLocaleDateString("ja-JP", { year: "numeric", month: "numeric", day: "numeric" });
+            li.innerHTML = '<span style="min-width:0"><span class="saved-name">' + esc(s.name) + '</span><span class="saved-meta">' + s.layout.length + " 枚 ・ " + dateStr + "</span></span>";
+            var acts = document.createElement("span");
+            acts.className = "acts";
+            var loadBtn = document.createElement("button");
+            loadBtn.type = "button";
+            loadBtn.className = "btn outline-accent";
+            loadBtn.textContent = "読み込む";
+            loadBtn.setAttribute("aria-label", "「" + s.name + "」を読み込む");
+            loadBtn.addEventListener("click", function () { loadSaved(s.layout); });
+            var delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "btn";
+            delBtn.textContent = "削除";
+            delBtn.setAttribute("aria-label", "「" + s.name + "」を削除する");
+            delBtn.addEventListener("click", function () {
+              state.savedLayouts = state.savedLayouts.filter(function (x) { return x.id !== s.id; });
+              renderSide();
+            });
+            acts.appendChild(loadBtn);
+            acts.appendChild(delBtn);
+            li.appendChild(acts);
+            $("savedList").appendChild(li);
+          });
+        }
+
+        // Settings: room dims (only refill when the room changed)
+        if (syncedCfgRoom !== roomId) {
+          syncedCfgRoom = roomId;
+          $("cfgW").value = String(room.widthM);
+          $("cfgD").value = String(room.depthM);
+          showError("cfgError", null);
+        }
+        $("typeListTitle").textContent = curMeta().name + "の壁の種類";
+        renderTypeList();
+        $("notice").textContent = notice;
+      }
+
+      function renderTypeList() {
+        var room = curRoom();
+        var types = typesOfRoom(roomId);
+        var el = $("typeList");
+        el.innerHTML = "";
+        types.forEach(function (t) {
+          var placedCount = room.layout.filter(function (p) { return p.t === t.id; }).length;
+          var li = document.createElement("li");
+          li.className = "card";
+          li.innerHTML = '<p style="margin:0;font-size:0.875rem;font-weight:500">' + esc(typeLabel(t))
+            + '<span style="margin-left:0.5rem;font-size:0.75rem;font-weight:400;color:var(--dim)">全長 ' + (t.mainMm + t.doorMm) + "mm ・ " + t.count + " 枚（配置済み " + placedCount + "）</span></p>";
+          var grid = document.createElement("div");
+          grid.className = "grid3";
+          grid.innerHTML =
+            '<label class="field small">本体（mm）<input type="text" inputmode="numeric" data-f="main" value="' + t.mainMm + '" aria-label="' + esc(typeLabel(t)) + 'の本体の長さ（mm）"></label>'
+            + '<label class="field small">扉部分（mm）<input type="text" inputmode="numeric" data-f="door" value="' + t.doorMm + '" aria-label="' + esc(typeLabel(t)) + 'の扉部分の長さ（mm）"></label>'
+            + '<label class="field small">枚数<input type="text" inputmode="numeric" data-f="count" value="' + t.count + '" aria-label="' + esc(typeLabel(t)) + 'の枚数"></label>';
+          li.appendChild(grid);
+          var err = document.createElement("p");
+          err.className = "error";
+          err.style.display = "none";
+          li.appendChild(err);
+          var row = document.createElement("div");
+          row.className = "btn-row";
+          row.style.marginTop = "0.5rem";
+          var saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "btn outline-accent";
+          saveBtn.textContent = "保存";
+          saveBtn.setAttribute("aria-label", typeLabel(t) + "の変更を保存する");
+          saveBtn.addEventListener("click", function () {
+            var mainMm = Number(grid.querySelector('[data-f="main"]').value);
+            var doorMm = Number(grid.querySelector('[data-f="door"]').value);
+            var count = Number(grid.querySelector('[data-f="count"]').value);
+            if (!(Number.isInteger(mainMm) && mainMm >= 100 && mainMm <= 6000)
+              || !(Number.isInteger(doorMm) && doorMm >= 0 && doorMm <= 6000)
+              || !(Number.isInteger(count) && count >= 0 && count <= 200)) {
+              err.textContent = "本体は100〜6000mm、扉は0〜6000mm、枚数は0〜200の整数で入力してください。";
+              err.style.display = "";
+              return;
+            }
+            t.mainMm = mainMm;
+            t.doorMm = doorMm;
+            t.count = count;
+            clampRoomLayout(room);
+            renderAll();
+          });
+          var delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn";
+          delBtn.textContent = "削除";
+          delBtn.setAttribute("aria-label", typeLabel(t) + "を削除する");
+          delBtn.addEventListener("click", function () {
+            state.panelTypes = state.panelTypes.filter(function (x) { return x.id !== t.id; });
+            room.layout = room.layout.filter(function (p) { return p.t !== t.id; });
+            if (selectedInfo() == null) selected = selected && selected.split(":")[0] === String(roomId) && Number(selected.split(":")[1]) === t.id ? null : selected;
+            renderAll();
+          });
+          row.appendChild(saveBtn);
+          row.appendChild(delBtn);
+          li.appendChild(row);
+          el.appendChild(li);
+        });
+      }
+
+      function clampRoomLayout(room) {
+        var counts = new Map(typesOfRoom(room.roomId).map(function (t) { return [t.id, t.count]; }));
+        var seen = new Set();
+        room.layout = room.layout.filter(function (p) {
+          var c = counts.get(p.t);
+          var k = keyOf(p.t, p.n);
+          if (c == null || p.n >= c || seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        });
+      }
+
+      function renderAll() {
+        renderTabs();
+        renderSegs();
+        renderPlan();
+        renderSide();
+      }
+
+      function showError(id, msg) {
+        var el = $(id);
+        if (!el) return;
+        if (msg) { el.textContent = msg; el.style.display = ""; }
+        else { el.textContent = ""; el.style.display = "none"; }
+      }
+
+      // ------------------------------------------------------------------
+      // Dragging
+      // ------------------------------------------------------------------
+      function toSvg(e) {
+        var svg = $("plan");
+        var ctm = svg.getScreenCTM();
+        if (!ctm) return null;
+        var pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+        return { x: pt.x, y: pt.y };
+      }
+      function startDrag(e, rm, p, offsets) {
+        e.stopPropagation();
+        var loc = toSvg(e);
+        if (!loc) return;
+        var off = offsets.get(rm.roomId) || 0;
+        dragRef = { rid: rm.roomId, key: keyOf(p.t, p.n), dx: loc.x - off - p.x, dy: loc.y - p.y, offsets: offsets };
+        selected = rm.roomId + ":" + keyOf(p.t, p.n);
+        if (rm.roomId !== roomId) { roomId = rm.roomId; renderTabs(); renderSegs(); renderSide(); }
+        try { $("plan").setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+        renderPlan();
+      }
+      function onDragMove(e) {
+        var drag = dragRef;
+        if (!drag) return;
+        var loc = toSvg(e);
+        if (!loc) return;
+        var rm = roomById(drag.rid);
+        if (!rm) return;
+        var off = drag.offsets.get(drag.rid) || 0;
+        var target = rm.layout.find(function (p) { return keyOf(p.t, p.n) === drag.key; });
+        if (!target) return;
+        var snapped = snapToLines(drag.rid, rm.widthM, rm.depthM,
+          Object.assign({}, target, { x: loc.x - off - drag.dx, y: loc.y - drag.dy }),
+          lenOfRoom(drag.rid)(target));
+        var placed = placeWithoutOverlap(drag.rid, rm.widthM, rm.depthM, rm.layout, snapped, lenOfRoom(drag.rid));
+        if (!placed) return;
+        rm.layout = rm.layout.map(function (p) { return keyOf(p.t, p.n) === drag.key ? placed : p; });
+        renderPlan();
+      }
+      function endDrag() {
+        if (dragRef) {
+          dragRef = null;
+          renderSide();
+        }
+      }
+
+      // ------------------------------------------------------------------
+      // Panel actions
+      // ------------------------------------------------------------------
+      function updatePanels(rid, panels) {
+        var rm = roomById(rid);
+        if (rm) rm.layout = panels;
+        renderPlan();
+        renderSide();
+      }
+      function addPanel(type) {
+        var room = curRoom();
+        var panels = room.layout;
+        var placedKeys = new Set(panels.map(function (p) { return keyOf(p.t, p.n); }));
+        var n = 0;
+        while (placedKeys.has(keyOf(type.id, n))) n += 1;
+        if (n >= type.count) return;
+        var spot = findCrossSpot(roomId, room.widthM, room.depthM, panels, lenOfRoom(roomId), effLenM(type));
+        if (!spot) {
+          notice = "十字のラインに空きがなく、この壁は置けませんでした。十字の壁を外してから置いてください。";
+          renderSide();
+          return;
+        }
+        var np = { t: type.id, n: n, x: spot.x, y: spot.y, rot: spot.rot };
+        selected = roomId + ":" + keyOf(np.t, np.n);
+        notice = "";
+        updatePanels(roomId, panels.concat([np]));
+      }
+      function mutateSelected(fn) {
+        var info = selectedInfo();
+        if (!info) return;
+        updatePanels(info.room.roomId, fn(info.room.layout));
+      }
+      function rotateSelected() {
+        var info = selectedInfo();
+        if (!info) return;
+        var panel = info.panel, rm = info.room;
+        var rotated = Object.assign({}, panel, { rot: panel.rot === 0 ? 90 : 0 });
+        var snapped = snapToLines(rm.roomId, rm.widthM, rm.depthM, rotated, effLenM(info.type, panel.folded));
+        var placed = placeWithoutOverlap(rm.roomId, rm.widthM, rm.depthM, rm.layout, snapped, lenOfRoom(rm.roomId));
+        if (!placed) {
+          notice = "回転すると隣の壁と重なってしまうため、回転できませんでした。";
+          renderSide();
+          return;
+        }
+        mutateSelected(function (ps) {
+          return ps.map(function (p) { return keyOf(p.t, p.n) === info.key ? placed : p; });
+        });
+      }
+      function toggleFoldSelected() {
+        var info = selectedInfo();
+        if (!info || info.type.doorMm <= 0) return;
+        var toggled = Object.assign({}, info.panel, { folded: !info.panel.folded });
+        var placed = placeWithoutOverlap(info.room.roomId, info.room.widthM, info.room.depthM, info.room.layout, toggled, lenOfRoom(info.room.roomId));
+        if (!placed) {
+          notice = "扉の畳み方を変えると隣の壁と重なってしまうため、変更できませんでした。";
+          renderSide();
+          return;
+        }
+        mutateSelected(function (ps) {
+          return ps.map(function (p) { return keyOf(p.t, p.n) === info.key ? placed : p; });
+        });
+      }
+      function flipSelected() {
+        var info = selectedInfo();
+        if (!info || info.type.doorMm <= 0) return;
+        mutateSelected(function (ps) {
+          return ps.map(function (p) { return keyOf(p.t, p.n) === info.key ? Object.assign({}, p, { flip: !p.flip }) : p; });
+        });
+      }
+      function removeSelected() {
+        var info = selectedInfo();
+        if (!info) return;
+        mutateSelected(function (ps) {
+          return ps.filter(function (p) { return keyOf(p.t, p.n) !== info.key; });
+        });
+        selected = null;
+        renderPlan();
+      }
+      function loadSaved(layout) {
+        var room = curRoom();
+        var typeById = new Map(typesOfRoom(roomId).map(function (t) { return [t.id, t]; }));
+        var accepted = [];
+        var dropped = 0;
+        layout.forEach(function (p) {
+          var t = typeById.get(p.t);
+          if (!t || p.n >= t.count) return;
+          var snapped = snapToLines(roomId, room.widthM, room.depthM, p, effLenM(t, p.folded));
+          var placed = placeWithoutOverlap(roomId, room.widthM, room.depthM, accepted, snapped, lenOfRoom(roomId));
+          if (placed) accepted.push(placed);
+          else dropped += 1;
+        });
+        selected = null;
+        notice = dropped > 0 ? "読み込んだ配置のうち " + dropped + " 枚は、重ならないように置けなかったため未配置に戻しました。" : "";
+        updatePanels(roomId, accepted);
+      }
+
+      // ------------------------------------------------------------------
+      // Export / import (JSON file)
+      // ------------------------------------------------------------------
+      function downloadJson(filename, obj) {
+        var blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      }
+      function exportWorkspace() {
+        downloadJson("gallery-wall-layout.json", {
+          app: "gallery-wall-simulator",
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          rooms: state.rooms,
+          panelTypes: state.panelTypes,
+          savedLayouts: state.savedLayouts,
+        });
+      }
+      function importWorkspace(file) {
+        var reader = new FileReader();
+        reader.onload = function () {
+          try {
+            var data = JSON.parse(String(reader.result));
+            if (!data || !Array.isArray(data.rooms) || !Array.isArray(data.panelTypes)) {
+              throw new Error("bad format");
+            }
+            var rooms = [1, 2, 3].map(function (rid) {
+              var r = data.rooms.find(function (x) { return x && x.roomId === rid; });
+              var d = ROOM_DEFAULTS[rid];
+              if (!r) return { roomId: rid, widthM: d.widthM, depthM: d.depthM, layout: [] };
+              return {
+                roomId: rid,
+                widthM: Math.min(60, Math.max(3, Number(r.widthM) || d.widthM)),
+                depthM: Math.min(60, Math.max(3, Number(r.depthM) || d.depthM)),
+                layout: Array.isArray(r.layout) ? r.layout.filter(validPanel) : [],
+              };
+            });
+            var types = data.panelTypes.filter(function (t) {
+              return t && Number.isInteger(t.id) && [1, 2, 3].indexOf(t.roomId) >= 0
+                && Number.isInteger(t.mainMm) && Number.isInteger(t.doorMm) && Number.isInteger(t.count);
+            });
+            if (types.length === 0) throw new Error("no types");
+            var saved = Array.isArray(data.savedLayouts) ? data.savedLayouts.filter(function (s) {
+              return s && typeof s.name === "string" && [1, 2, 3].indexOf(s.roomId) >= 0 && Array.isArray(s.layout);
+            }).map(function (s, i) {
+              return { id: i + 1, roomId: s.roomId, name: s.name.slice(0, 60), layout: s.layout.filter(validPanel), createdAt: typeof s.createdAt === "string" ? s.createdAt : new Date().toISOString() };
+            }) : [];
+            state = { rooms: rooms, panelTypes: types, savedLayouts: saved };
+            nextTypeId = types.reduce(function (m, t) { return Math.max(m, t.id); }, 0) + 1;
+            nextSavedId = saved.length + 1;
+            state.rooms.forEach(clampRoomLayout);
+            selected = null;
+            syncedCfgRoom = null;
+            notice = "ファイルを読み込みました。";
+            renderAll();
+          } catch (err) {
+            notice = "ファイルを読み込めませんでした。書き出したファイルを選んでください。";
+            renderSide();
+          }
+        };
+        reader.readAsText(file);
+      }
+      function validPanel(p) {
+        return p && Number.isInteger(p.t) && Number.isInteger(p.n)
+          && typeof p.x === "number" && typeof p.y === "number"
+          && (p.rot === 0 || p.rot === 90);
+      }
+
+      // ------------------------------------------------------------------
+      // Wire up static controls
+      // ------------------------------------------------------------------
+      function init() {
+        initState();
+        var svg = $("plan");
+        svg.addEventListener("pointermove", onDragMove);
+        svg.addEventListener("pointerup", endDrag);
+        svg.addEventListener("pointercancel", endDrag);
+        svg.addEventListener("pointerdown", function () {
+          if (!dragRef) { selected = null; renderPlan(); }
+        });
+
+        $("applyPresetBtn").addEventListener("click", function () {
+          var room = curRoom();
+          var sel = curSel();
+          var res = buildRulePreset(room, typesOfRoom(roomId), sel.outer, sel.center, room2Pattern, false);
+          selected = null;
+          if (res.panels.length === 0) {
+            notice = "置ける壁がありません。外周・中央の形を選ぶか、壁の在庫を確認してください。";
+          } else if (res.notes.length > 0) {
+            notice = res.notes.join(" ");
+          } else {
+            notice = "各室の配置ルールに沿って配置しました。";
+          }
+          updatePanels(roomId, res.panels);
+        });
+        $("clearAllBtn").addEventListener("click", function () {
+          selected = null;
+          notice = "";
+          updatePanels(roomId, []);
+        });
+        $("applyBasicBtn").addEventListener("click", function () {
+          var room = curRoom();
+          var meta = curMeta();
+          var res = buildRulePreset(room, typesOfRoom(roomId), meta.defaultOuter, "none", room2Pattern, true);
+          selected = null;
+          notice = "基本配置に戻しました（下の壁なし・中央なし）。";
+          updatePanels(roomId, res.panels);
+        });
+
+        $("saveNamedBtn").addEventListener("click", function () {
+          var name = $("layoutName").value.trim();
+          if (!name) {
+            showError("nameError", "配置の名前を入力してください。");
+            return;
+          }
+          showError("nameError", null);
+          state.savedLayouts.unshift({
+            id: nextSavedId++,
+            roomId: roomId,
+            name: name.slice(0, 60),
+            layout: JSON.parse(JSON.stringify(curRoom().layout)),
+            createdAt: new Date().toISOString(),
+          });
+          $("layoutName").value = "";
+          renderSide();
+        });
+
+        $("exportBtn").addEventListener("click", exportWorkspace);
+        $("importBtn").addEventListener("click", function () { $("importFile").click(); });
+        $("importFile").addEventListener("change", function (e) {
+          var f = e.target.files && e.target.files[0];
+          if (f) importWorkspace(f);
+          e.target.value = "";
+        });
+
+        $("applyCfgBtn").addEventListener("click", function () {
+          var widthM = Number($("cfgW").value);
+          var depthM = Number($("cfgD").value);
+          if (!(widthM >= 3 && widthM <= 60) || !(depthM >= 3 && depthM <= 60)) {
+            showError("cfgError", "横幅・縦は3〜60mで入力してください。");
+            return;
+          }
+          showError("cfgError", null);
+          var room = curRoom();
+          room.widthM = widthM;
+          room.depthM = depthM;
+          renderAll();
+        });
+
+        $("addTypeBtn").addEventListener("click", function () {
+          var mainMm = Number($("ntMain").value);
+          var doorMm = Number($("ntDoor").value);
+          var count = Number($("ntCount").value);
+          if (!(Number.isInteger(mainMm) && mainMm >= 100 && mainMm <= 6000)
+            || !(Number.isInteger(doorMm) && doorMm >= 0 && doorMm <= 6000)
+            || !(Number.isInteger(count) && count >= 0 && count <= 200)) {
+            showError("ntError", "本体は100〜6000mm、扉は0〜6000mm、枚数は0〜200の整数で入力してください。");
+            return;
+          }
+          showError("ntError", null);
+          state.panelTypes.push({ id: nextTypeId++, roomId: roomId, mainMm: mainMm, doorMm: doorMm, count: count });
+          $("ntMain").value = "";
+          $("ntDoor").value = "0";
+          $("ntCount").value = "";
+          renderAll();
+        });
+
+        renderAll();
+      }
+      init();
+    </script>
+  </body>
+</html>
