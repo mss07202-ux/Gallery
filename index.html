@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>美術ギャラリー壁配置シミュレーション（公開用）</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -155,6 +156,8 @@
       .save-row { margin-top: 0.75rem; display: flex; gap: 0.5rem; }
       .save-row .text-input { margin-top: 0; flex: 1; min-width: 0; }
       .save-row button { flex-shrink: 0; }
+      .cross-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+      .cross-row input[type="range"] { flex: 1; min-width: 8rem; }
       .dashed { border-style: dashed; }
       .file-input { display: none; }
     </style>
@@ -171,6 +174,7 @@
             <svg id="plan" class="plan" role="application" aria-label="平面図。壁パネルをドラッグで移動できます"></svg>
           </div>
           <div class="stats" id="stats"></div>
+          <p class="size-note" style="margin-top:0.4rem">ヒント：不要な壁はダブルタップ（ダブルクリック）で外せます。</p>
           <div class="legend" id="legend" aria-label="壁の色の凡例"></div>
           <div id="selectedBar"></div>
         </section>
@@ -182,6 +186,15 @@
               <div id="outerSeg"></div>
               <div id="centerSeg"></div>
               <div id="patternSegWrap"></div>
+              <div>
+                <p class="seg-label" id="crossLabel">十字の横軸の位置（全部屋共通）</p>
+                <div class="cross-row">
+                  <input type="range" id="crossRange" min="1.35" max="8.1" step="0.05" value="4.725" aria-label="十字の横軸の位置（全部屋共通、上からの距離、メートル）" />
+                  <button type="button" class="btn outline-accent" id="applyCrossBtn">全部屋に適用</button>
+                  <button type="button" class="btn" id="resetCrossBtn">全部屋を中央に戻す</button>
+                </div>
+                <p class="sub" style="margin-top:0.4rem">横軸の正しい位置がはっきりしないため、上下に動かせます。この調整は展示室1・2・3の全部屋に一括で適用されます。移動すると、全部屋で横軸の上に置かれている壁も一緒に動きます。</p>
+              </div>
               <div class="btn-row">
                 <button type="button" class="btn primary" id="applyPresetBtn">この形で配置する</button>
                 <button type="button" class="btn" id="clearAllBtn">すべて外す</button>
@@ -211,11 +224,11 @@
             <p class="error" id="nameError" style="display:none"></p>
             <ul class="plain" id="savedList"></ul>
             <div class="btn-row" style="margin-top:0.75rem">
-              <button type="button" class="btn outline-accent" id="exportBtn">ファイルに書き出す</button>
-              <button type="button" class="btn" id="importBtn">ファイルから読み込む</button>
+              <button type="button" class="btn outline-accent" id="exportBtn">PDFで書き出す</button>
+              <button type="button" class="btn" id="importBtn">JSONファイルから読み込む</button>
               <input type="file" id="importFile" class="file-input" accept="application/json,.json" aria-label="書き出したファイルを読み込む" />
             </div>
-            <p class="sub">書き出しファイルには、全室の現在の配置・保存した配置・部屋と壁の設定が入ります。別の端末やブラウザでも、そのファイルを読み込めば続きから使えます。</p>
+            <p class="sub">書き出しは、全室の平面図を1つのPDFにまとめます（1室1ページ、印刷・共有用です）。読み込みは、これまで書き出したJSONファイルに対応しています（ファイルには全室の現在の配置・保存した配置・部屋と壁の設定が入っていて、別の端末やブラウザでも、そのファイルを読み込めば続きから使えます）。</p>
           </section>
 
           <section aria-label="部屋と壁の設定">
@@ -256,7 +269,7 @@
         </div>
       </div>
       <p class="intro">
-        可動壁の入れ替えを平面図で試すシミュレーションです。壁はドラッグで移動、タップで選択できます。各室の壁の在庫（長さ・扉付き・枚数）は実際の枚数で登録済みです。プリセットは各室の配置ルール（固定位置・上限枚数・扉の畳み方など）に沿って組み、「配置ルールの確認」で現在の配置がルールに合っているかを見られます。扉付きの壁は、選択すると「扉を畳む」で扉部分を畳んだ長さとして使え、「180°回転」で扉部分が付く端を反対側に入れ替えられます。部屋の寸法は実寸（全室とも縦9.45m。展示室2は中央の十字のレールが短いだけで、側面の長さは周りの部屋と同じ）で、向きは平面図を右へ90°回転させた状態に合わせています。壁は外周と中央の十字（破線）のライン上にだけ置けます。ドラッグすると一番近いラインに吸着します。「未配置の壁」から置くと、中央の十字ラインの空いているところに、すでにある壁の続きとして入ります。壁同士が重なる配置にはならず、ドラッグや回転でも重なる位置には置けません（十字の交点や角で直交する壁が接するのは重なりではありません）。壁が部屋からはみ出す配置はできません（ただし展示室3は上の壁と下の壁が、一番右で少しはみ出てもよいルールで、その分まで置けます。展示室2の上の壁は合計7.64mで部屋幅7.425mを約0.22m超えますが、下向きのコの字に組むため、超える分を左右に分けると片側約0.11mで壁の厚み0.18mの範囲内に収まるので、厚みとして計算して収まる扱いにしています）。上の壁は全室とも壁の厚み分だけ上に上げて配置し、縦の壁はその下端のところで止まります。下の壁は壁の厚み分だけ下に下げて配置し、その上端が縦の壁の下端とちょうどそろうので、縦の壁7枚がすき間なく収まります（展示室1の左の壁は消火栓のルールで最大6枚です）。配置の座標はmm単位で保たれるため、壁をすき間なく並べても継ぎ目がずれることはありません。3室とも奥行と上下の壁の位置が同じなので、部屋を並べて表示しても上下のラインがツライチにそろいます。壁はサイズごとに色分けしています（平面図の下の凡例で確認できます）。基本配置は、下の壁以外に基本の壁が入った状態です（下の壁はなし、展示室1のみ下の左端に固定2枚。中央の十字は含みません）。<strong>この公開用では、配置はこのページを開いている間だけ保持されます。残したい配置は「配置を保存・比較」から名前を付けて保存し、ファイルに書き出してください（書き出したファイルは読み込んで復元できます）。</strong>
+        可動壁の入れ替えを平面図で試すシミュレーションです。壁はドラッグで移動、タップで選択でき、ダブルタップ（ダブルクリック）するとその壁を外せます。各室の壁の在庫（長さ・扉付き・枚数）は実際の枚数で登録済みです。プリセットは各室の配置ルール（固定位置・上限枚数・扉の畳み方など）に沿って組み、「配置ルールの確認」で現在の配置がルールに合っているかを見られます。扉付きの壁は、選択すると「扉を畳む」で扉部分を畳んだ長さとして使え、「180°回転」で扉部分が付く端を反対側に入れ替えられます。部屋の寸法は実寸（全室とも縦9.45m。展示室2は中央の十字のレールが短いだけで、側面の長さは周りの部屋と同じ）で、向きは平面図を右へ90°回転させた状態に合わせています。壁は外周と中央の十字（破線）のライン上にだけ置けます。ドラッグすると一番近いラインに吸着します。「未配置の壁」から置くと、中央の十字ラインの空いているところに、すでにある壁の続きとして入ります。壁同士が重なる配置にはならず、ドラッグや回転でも重なる位置には置けません（十字の交点や角で直交する壁が接するのは重なりではありません）。壁が部屋からはみ出す配置はできません（ただし展示室3は上の壁と下の壁が、一番右で少しはみ出てもよいルールで、その分まで置けます。展示室2の上の壁は合計7.64mで部屋幅7.425mを約0.22m超えますが、下向きのコの字に組むため、超える分を左右に分けると片側約0.11mで壁の厚み0.18mの範囲内に収まるので、厚みとして計算して収まる扱いにしています）。上の壁は全室とも壁の厚み分だけ上に上げて配置し、縦の壁はその下端のところで止まります。下の壁は壁の厚み分だけ下に下げて配置し、その上端が縦の壁の下端とちょうどそろうので、縦の壁7枚がすき間なく収まります（展示室1の左の壁は消火栓のルールで最大6枚です）。配置の座標はmm単位で保たれるため、壁をすき間なく並べても継ぎ目がずれることはありません。3室とも奥行と上下の壁の位置が同じなので、部屋を並べて表示しても上下のラインがツライチにそろいます。壁はサイズごとに色分けしています（平面図の下の凡例で確認できます）。基本配置は、下の壁以外に基本の壁が入った状態です（下の壁はなし、展示室1のみ下の左端に固定2枚。中央の十字は含みません）。左右の壁は、壁の厚み分だけ部屋の外側に置くようにしました（展示室1の左の壁は厚み1枚分左へ、展示室3の右の壁は厚み1枚分右へ）。そのため中央仕切りの扉付きの壁が左右の壁に食い込まなくなり、部屋を並べて表示すると部屋同士の間に壁1枚分の隙間が開いて、展示室2の左右の壁がその隙間にちょうどはまります。展示室1の右側と展示室3の左側（どちらも展示室2側）には壁を置けません。展示室2の十字の縦レールは上から約7.29mまでしかなく（1350mmの壁5枚は十分入りますが、6枚目はその5分の2の位置まで）、下のほうは下の壁にくっつきません。十字の真ん中では、壁同士が交差して貫通しないよう、先に置かれた壁のところで後からの壁が止まります。十字の横軸は、正しい位置がはっきりしないため、プリセット配置のところで上下に動かせます。この横軸の調整は全部屋（展示室1・2・3）に一括で適用され、横軸の上の壁も全部屋で一緒に動きます。<strong>この公開用では、配置はこのページを開いている間だけ保持されます。残したい配置は「配置を保存・比較」から名前を付けて保存し、PDFに書き出して記録してください（PDFは印刷・共有用で、読み込んでの復元はできません。復元用の読み込みは、これまで書き出したJSONファイルに対応しています）。</strong>
       </p>
     </main>
     <script>
@@ -266,7 +279,7 @@
       // ------------------------------------------------------------------
       var ROOM_META = {
         1: { name: "展示室1", caption: "逆コの字 ＋ 十字", sizeNote: "7.91m × 9.45m（縦9.45m・90㎡）／天井高 3m（入って右側の壁面は3.5m）", defaultOuter: "gyaku", defaultCenter: "juuji" },
-        2: { name: "展示室2", caption: "ロの字 ＋ 十字（下短め）", sizeNote: "7.425m × 9.45m（縦9.45m・周りの部屋と同じ。短いのは中央の十字のレールだけ）／天井高 3m（左右・奥の壁面は3.5m）", defaultOuter: "ro", defaultCenter: "juujiShort" },
+        2: { name: "展示室2", caption: "ロの字 ＋ 十字（下短め）", sizeNote: "7.425m × 9.45m（縦9.45m・周りの部屋と同じ。短いのは中央の十字のレールだけ：縦レールは上から約7.29mまで）／天井高 3m（左右・奥の壁面は3.5m）", defaultOuter: "ro", defaultCenter: "juujiShort" },
         3: { name: "展示室3", caption: "コの字 ＋ 十字", sizeNote: "9.075m × 9.45m（縦9.45m・110㎡）／天井高 3m（入って左側の壁面は3.5m）", defaultOuter: "ko", defaultCenter: "juuji" },
       };
       var ROOM_DEFAULTS = {
@@ -298,6 +311,21 @@
       var TOP_Y = -WALL_T / 2;
       var ROOM3_TOP_OVERHANG = 0.7;
       var ROOM2_TOP_SIDE_ALLOWANCE = WALL_T;
+      // 展示室2の十字の縦レールは短い（2026-12-07）：上から1350mmの壁
+      // 5枚は十分入るが、6枚目はその5分の2の位置までしかレールがない。
+      // レールの届く範囲は上端から 5×1.35＋1.35×0.4＝7.29m まで。
+      var ROOM2_CROSS_RAIL_END = 5 * 1.35 + 1.35 * 0.4; // 7.29m
+      // 部屋同士の間には壁1枚分の隙間を開ける（2026-12-07）。左右の壁は
+      // 部屋の外側（壁の厚み分だけ外）に置くので、展示室2の左右の壁は
+      // この隙間にちょうどはまる。
+      var ROOM_GAP = WALL_T;
+      // 十字の横軸の位置（上端からの距離、全部屋共通）。上下に動かせる
+      // （2026-12-07）。初期値は部屋の中央。
+      var crossY = 4.725;
+      var crossDraft = null;
+      function crossYOf(room) {
+        return Math.min(Math.max(crossY, 0.9), Math.max(0.9, room.depthM - 0.9));
+      }
       var LINE_TOL = 0.06;
       var OVERLAP_TOL = 0.06;
 
@@ -405,6 +433,24 @@
         var total = items.reduce(function (s, it) { return s + effLenM(it.t, it.folded); }, 0);
         return vRun(items, x, Math.max(0, (roomD - total) / 2));
       }
+      // 十字の縦の壁を上から並べる。横の壁が置かれている帯（band）は
+      // 飛ばしてその下から続けるので、真ん中で横の壁を貫通しない
+      // （2026-12-07）。limit を超える壁は置かない（展示室2の短い
+      // 縦レール用）。
+      function vRunCross(items, x, startY, band, limit) {
+        var out = [];
+        var cursor = startY;
+        for (var i = 0; i < items.length; i++) {
+          var len = effLenM(items[i].t, items[i].folded);
+          if (band && cursor < band.end && cursor + len > band.start) {
+            cursor = band.end;
+          }
+          if (cursor + len > limit + 0.001) break;
+          out.push(toPanel(items[i], x, cursor + len / 2, 90));
+          cursor += len;
+        }
+        return out;
+      }
 
       // ------------------------------------------------------------------
       // Rule-based presets (per-room placement rules, 2026-12-04).
@@ -422,11 +468,28 @@
         var edge = WALL_T / 2;
         var bottomY = D + edge;
         var sideSpan = D;
-        var cx = W / 2, cy = D / 2;
+        var cx = W / 2;
+        // 十字の横軸は上下に動かせる（2026-12-07）。
+        var cy = crossYOf(room);
+        // 左右の壁は部屋の外側に置く：中心は壁の厚み分だけ外
+        // （x = −edge / W + edge）。部屋の内側に食い込まないので、
+        // 中央仕切りの扉付きが左右の壁に食い込まなくなる（2026-12-07）。
+        var leftX = -edge;
+        var rightX = W + edge;
         var hasTop = outer !== "none";
         var hasBottom = outer !== "none";
-        var hasLeft = outer === "gyaku" || outer === "ro";
-        var hasRight = outer === "ko" || outer === "ro";
+        // 展示室1の右（展示室2側）と展示室3の左（展示室2側）には壁を
+        // 置けない（2026-12-07）。形に含まれていても置かない。
+        var wantLeft = outer === "gyaku" || outer === "ro";
+        var wantRight = outer === "ko" || outer === "ro";
+        var hasLeft = room.roomId === 3 ? false : wantLeft;
+        var hasRight = room.roomId === 1 ? false : wantRight;
+        if (room.roomId === 1 && wantRight) {
+          notes.push("展示室1の右側（展示室2側）には壁を置けないため、右の壁は配置しませんでした。");
+        }
+        if (room.roomId === 3 && wantLeft) {
+          notes.push("展示室3の左側（展示室2側）には壁を置けないため、左の壁は配置しませんでした。");
+        }
         var wantH = center === "juuji" || center === "juujiShort" || center === "yoko";
         var wantV = center === "juuji" || center === "juujiShort" || center === "tate";
 
@@ -462,14 +525,16 @@
           }
           if (hasLeft) {
             var count = Math.min(6, fitCount(sideSpan - 0.9, 1.35));
-            panels.push.apply(panels, vRun(pool.takeMany(plain1350, count), edge, 0));
+            panels.push.apply(panels, vRun(pool.takeMany(plain1350, count), leftX, 0));
           }
           if (hasRight) {
-            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), W - edge, 0));
+            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), rightX, 0));
           }
           if (wantV) {
+            // 横の壁があるときは、その帯を飛ばして真ん中で貫通しない。
             var rest = pool.takeMany(plain1350, fitCount(D * 0.55, 1.35));
-            panels.push.apply(panels, vRunCentered(rest, cx, D));
+            var totalV1 = rest.reduce(function (s, it) { return s + effLenM(it.t, it.folded); }, 0);
+            panels.push.apply(panels, vRunCross(rest, cx, Math.max(0, (D - totalV1) / 2), wantH ? { start: cy - edge, end: cy + edge } : null, D));
           }
         } else if (room.roomId === 2) {
           var plain1120 = find(1120, 0);
@@ -524,17 +589,19 @@
             }
           }
           if (hasRight) {
-            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), W - edge, 0));
+            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), rightX, 0));
           }
           if (hasBottom && !skipBottom) {
             panels.push.apply(panels, hRun(pool.takeMany(plain1350, fitCount(W, 1.35)), bottomY, 0));
           }
           if (hasLeft) {
-            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), edge, 0));
+            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), leftX, 0));
           }
           if (wantV) {
+            // 十字の下側は短め。縦レールは上から約7.29mまでしかない
+            // ので、それを超える壁は置かない。横の壁の帯は飛ばす。
             var items3 = pool.takeMany(plain1350, 3);
-            panels.push.apply(panels, vRun(items3, cx, Math.max(0, cy - 2.7)));
+            panels.push.apply(panels, vRunCross(items3, cx, Math.max(0, cy - 2.7), wantH ? { start: cy - edge, end: cy + edge } : null, ROOM2_CROSS_RAIL_END));
           }
         } else {
           var t1500 = find(1500, 0);
@@ -569,7 +636,7 @@
             }
           }
           if (hasRight) {
-            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), W - edge, 0));
+            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), rightX, 0));
           }
           if (hasBottom && !skipBottom) {
             var items5 = [], total5 = 0;
@@ -585,11 +652,13 @@
             }
           }
           if (hasLeft) {
-            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), edge, 0));
+            panels.push.apply(panels, vRun(pool.takeMany(plain1350, fitCount(sideSpan, 1.35)), leftX, 0));
           }
           if (wantV) {
+            // 横の壁があるときは、その帯を飛ばして真ん中で貫通しない。
             var rest3 = pool.takeMany(plain1350, fitCount(D * 0.55, 1.35));
-            panels.push.apply(panels, vRunCentered(rest3, cx, D));
+            var totalV3 = rest3.reduce(function (s, it) { return s + effLenM(it.t, it.folded); }, 0);
+            panels.push.apply(panels, vRunCross(rest3, cx, Math.max(0, (D - totalV3) / 2), wantH ? { start: cy - edge, end: cy + edge } : null, D));
           }
         }
         return { panels: panels, notes: notes };
@@ -613,7 +682,11 @@
         var bottom = panels.filter(function (p) { return p.rot === 0 && p.y >= D - 1.0; }).sort(function (a, b) { return a.x - b.x; });
         var left = panels.filter(function (p) { return p.rot === 90 && p.x <= 1.0; }).sort(function (a, b) { return a.y - b.y; });
         var right = panels.filter(function (p) { return p.rot === 90 && p.x >= W - 1.0; }).sort(function (a, b) { return a.y - b.y; });
-        var centerH = panels.filter(function (p) { return p.rot === 0 && Math.abs(p.y - D / 2) <= 1.0; }).sort(function (a, b) { return a.x - b.x; });
+        var centerH = panels.filter(function (p) { return p.rot === 0 && Math.abs(p.y - crossYOf(room)) <= 1.0; }).sort(function (a, b) { return a.x - b.x; });
+        // 展示室2の十字の縦レール上にあって、レールの届く範囲を超えている壁
+        var railOver = panels.filter(function (p) {
+          return room.roomId === 2 && p.rot === 90 && Math.abs(p.x - W / 2) <= 0.35 && p.y + len(p) / 2 > ROOM2_CROSS_RAIL_END + 0.06;
+        });
         var sum = function (ps) { return ps.reduce(function (s, p) { return s + len(p); }, 0); };
         var composition = function (ps) { return ps.map(function (p) { return describePanel(p, typeById); }).join("・"); };
         var isPlain = function (p, mainMm) { var t = typeOf(p); return !!t && t.mainMm === mainMm && t.doorMm === 0 && !p.folded; };
@@ -648,6 +721,10 @@
             var okc = centerH.length === 5 && isDoor(centerH[0]) && isDoor(centerH[centerH.length - 1]) && mids.every(function (p) { return isPlain(p, 1350); });
             items.push({ label: "中央の横仕切り（両端扉付き＋1350×3）", status: okc ? "ok" : "warn", detail: "現在の並び：" + composition(centerH) });
           }
+          // 展示室2側（右）には壁を置けない（2026-12-07）
+          items.push(right.length === 0
+            ? { label: "展示室2側（右）には壁を置けない", status: "ok", detail: "右側には壁は置かれていません。" }
+            : { label: "展示室2側（右）には壁を置けない", status: "warn", detail: "右側に " + right.length + " 枚置かれています。この側には壁を設置できません。" });
         } else if (room.roomId === 2) {
           var c1350 = top.filter(function (p) { return isPlain(p, 1350); }).length;
           var c1120 = top.filter(function (p) { return isPlain(p, 1120); }).length;
@@ -682,6 +759,10 @@
               detail: pattern1 ? "パターン1に一致：" + composition(centerH) : pattern2 ? "パターン2に一致（左右に約5cmずつ隙間が空く想定）：" + composition(centerH) : "どちらのパターンにも一致しません：" + composition(centerH),
             });
           }
+          // 十字の縦レールは上から約7.29mまで（5枚＋6枚目の2/5）。
+          items.push(railOver.length === 0
+            ? { label: "十字の縦レールは上から約7.29mまで", status: "ok", detail: "縦レールの範囲（上から5枚＋6枚目の2/5まで）を超える壁はありません。下の壁にもくっつきません。" }
+            : { label: "十字の縦レールは上から約7.29mまで", status: "warn", detail: "レールの範囲を超えている壁が " + railOver.length + " 枚あります（下の壁にはくっつきません）。" });
         } else {
           var firstTop = top[0];
           var firstType = firstTop ? typeOf(firstTop) : undefined;
@@ -709,6 +790,10 @@
             var ok3 = centerH.length === 6 && isDoor(centerH[0]) && isDoor(centerH[centerH.length - 1]) && mids3.every(function (p) { return isPlain(p, 1350); });
             items.push({ label: "中央の横仕切り（両端扉付き＋1350×4）", status: ok3 ? "ok" : "warn", detail: "現在の並び：" + composition(centerH) });
           }
+          // 展示室2側（左）には壁を置けない（2026-12-07）
+          items.push(left.length === 0
+            ? { label: "展示室2側（左）には壁を置けない", status: "ok", detail: "左側には壁は置かれていません。" }
+            : { label: "展示室2側（左）には壁を置けない", status: "warn", detail: "左側に " + left.length + " 枚置かれています。この側には壁を設置できません。" });
         }
         return items;
       }
@@ -729,13 +814,25 @@
         rects.forEach(function (r) {
           var onTopLine = r.p.rot === 0 && Math.abs(r.p.y - TOP_Y) <= 0.06;
           var onBottomLine = r.p.rot === 0 && Math.abs(r.p.y - (room.depthM + WALL_T / 2)) <= 0.06;
-          var leftLimit = room.roomId === 2 && onTopLine ? -ROOM2_TOP_SIDE_ALLOWANCE : 0;
+          // 左右の壁は壁の厚み分だけ部屋の外側に置く（2026-12-07）ので、
+          // そのライン上の縦壁は x = −WALL_T / widthM + WALL_T まで出てよい。
+          var onLeftLine = r.p.rot === 90 && Math.abs(r.p.x - (-WALL_T / 2)) <= 0.06;
+          var onRightLine = r.p.rot === 90 && Math.abs(r.p.x - (room.widthM + WALL_T / 2)) <= 0.06;
+          var leftLimit = room.roomId === 2 && onTopLine ? -ROOM2_TOP_SIDE_ALLOWANCE : onLeftLine ? -WALL_T : 0;
           var rightLimit = room.roomId === 3 && (onTopLine || onBottomLine)
             ? room.widthM + ROOM3_TOP_OVERHANG
-            : room.roomId === 2 && onTopLine ? room.widthM + ROOM2_TOP_SIDE_ALLOWANCE : room.widthM;
+            : room.roomId === 2 && onTopLine ? room.widthM + ROOM2_TOP_SIDE_ALLOWANCE : onRightLine ? room.widthM + WALL_T : room.widthM;
           var bottomLimit = onBottomLine ? room.depthM + WALL_T : room.depthM;
           var topLimit = onTopLine ? -WALL_T : 0;
           if (r.x0 < leftLimit - TOL || r.y0 < topLimit - TOL || r.x1 > rightLimit + TOL || r.y1 > bottomLimit + TOL) {
+            bad.add(keyOf(r.p.t, r.p.n));
+          }
+          // 展示室1の右・展示室3の左（どちらも展示室2側）には壁を置けない（2026-12-07）。
+          if ((room.roomId === 1 && onRightLine) || (room.roomId === 3 && onLeftLine)) {
+            bad.add(keyOf(r.p.t, r.p.n));
+          }
+          // 展示室2の十字の縦レールは上から約7.29mまで（2026-12-07）。
+          if (room.roomId === 2 && r.p.rot === 90 && Math.abs(r.p.x - room.widthM / 2) <= 0.06 && r.y1 > ROOM2_CROSS_RAIL_END + TOL) {
             bad.add(keyOf(r.p.t, r.p.n));
           }
         });
@@ -760,8 +857,10 @@
       // ------------------------------------------------------------------
       function snapToLines(roomIdNum, W, D, p, len) {
         var edge = WALL_T / 2, half = len / 2;
+        var rmForCross = roomById(roomIdNum);
+        var crossY = rmForCross ? crossYOf(rmForCross) : D / 2;
         if (p.rot === 0) {
-          var lines = [TOP_Y, D / 2, D + edge];
+          var lines = [TOP_Y, crossY, D + edge];
           var li = 0;
           lines.forEach(function (v, i) { if (Math.abs(v - p.y) < Math.abs(lines[li] - p.y)) li = i; });
           var y = lines[li];
@@ -771,12 +870,18 @@
           var x = max < min ? W / 2 : Math.min(Math.max(p.x, min), max);
           return Object.assign({}, p, { x: rF(x), y: rF(y) });
         }
-        var vlines = [edge, W / 2, W - edge];
+        // 縦のラインは壁の厚み分だけ部屋の外側（中心 −edge / W + edge）。
+        // 展示室1には右のラインがなく、展示室3には左のラインがない
+        // （どちらも展示室2側には壁を置けない、2026-12-07）。
+        var vlines = roomIdNum === 1 ? [-edge, W / 2] : roomIdNum === 3 ? [W / 2, W + edge] : [-edge, W / 2, W + edge];
         var vi = 0;
         vlines.forEach(function (v, i) { if (Math.abs(v - p.x) < Math.abs(vlines[vi] - p.x)) vi = i; });
         var vx = vlines[vi];
-        var vmin = half, vmax = D - half;
-        var vy = vmax < vmin ? D / 2 : Math.min(Math.max(p.y, vmin), vmax);
+        // 展示室2の中央ラインでは縦レールが約7.29mで終わるので、
+        // 下端はそこで止まり、下の壁にはくっつかない。
+        var spanEnd = roomIdNum === 2 && Math.abs(vx - W / 2) <= 0.001 ? ROOM2_CROSS_RAIL_END : D;
+        var vmin = half, vmax = spanEnd - half;
+        var vy = vmax < vmin ? spanEnd / 2 : Math.min(Math.max(p.y, vmin), vmax);
         return Object.assign({}, p, { x: rF(vx), y: rF(vy) });
       }
 
@@ -802,7 +907,10 @@
           var overLeft = isTop && roomIdNum === 2 ? ROOM2_TOP_SIDE_ALLOWANCE : 0;
           return { min: half - overLeft, max: W + overRight - half };
         }
-        return { min: half, max: D - half };
+        // 縦の壁は上の壁の下端（y=0）から下の壁の上端（y=D）まで。
+        // 展示室2の中央ラインでは縦レールが約7.29mで終わる。
+        var spanEnd = roomIdNum === 2 && Math.abs(lineCoord - W / 2) <= LINE_TOL ? ROOM2_CROSS_RAIL_END : D;
+        return { min: half, max: spanEnd - half };
       }
       function resolveAlongLine(desired, len, occupied, range) {
         if (range.max < range.min) return null;
@@ -829,19 +937,49 @@
         var lineCoord = rot === 0 ? target.y : target.x;
         var desired = rot === 0 ? target.x : target.y;
         var occupied = lineIntervals(panels, keyOf(target.t, target.n), rot, lineCoord, lenOf);
+        // 十字の真ん中で壁同士が貫通しないようにする（2026-12-07）：
+        // 交差する向きの壁がすでに中央ライン上にあれば、その壁の
+        // 厚みの帯を占有区間として扱い、後から置く壁は手前で止まる。
+        var rmForCross = roomById(roomIdNum);
+        var crossY = rmForCross ? crossYOf(rmForCross) : D / 2;
+        var selfKey = keyOf(target.t, target.n);
+        if (rot === 0 && Math.abs(target.y - crossY) <= LINE_TOL) {
+          var perpH = panels.some(function (p) {
+            return p.rot === 90 && keyOf(p.t, p.n) !== selfKey && Math.abs(p.x - W / 2) <= LINE_TOL;
+          });
+          if (perpH) occupied.push({ start: W / 2 - WALL_T / 2, end: W / 2 + WALL_T / 2 });
+        }
+        if (rot === 90 && Math.abs(target.x - W / 2) <= LINE_TOL) {
+          var perpV = panels.some(function (p) {
+            return p.rot === 0 && keyOf(p.t, p.n) !== selfKey && Math.abs(p.y - crossY) <= LINE_TOL;
+          });
+          if (perpV) occupied.push({ start: crossY - WALL_T / 2, end: crossY + WALL_T / 2 });
+        }
+        occupied.sort(function (a, b) { return a.start - b.start; });
         var range = lineCentreRange(roomIdNum, W, D, rot, lineCoord, len);
         var c = resolveAlongLine(desired, len, occupied, range);
         if (c === null) return null;
         return rot === 0 ? Object.assign({}, target, { x: c }) : Object.assign({}, target, { y: c });
       }
       function findCrossSpot(roomIdNum, W, D, panels, lenOf, len) {
+        var rmForCross = roomById(roomIdNum);
+        var crossY = rmForCross ? crossYOf(rmForCross) : D / 2;
         var attempts = [
-          { rot: 0, lineCoord: D / 2, span: W },
+          { rot: 0, lineCoord: crossY, span: W },
           { rot: 90, lineCoord: W / 2, span: D },
         ];
         for (var ai = 0; ai < attempts.length; ai++) {
           var a = attempts[ai];
           var occupied = lineIntervals(panels, null, a.rot, a.lineCoord, lenOf);
+          // 十字の真ん中では、交差する向きの壁の厚みの帯を避ける（貫通防止、2026-12-07）。
+          if (a.rot === 0) {
+            var perpH2 = panels.some(function (p) { return p.rot === 90 && Math.abs(p.x - W / 2) <= LINE_TOL; });
+            if (perpH2) occupied.push({ start: W / 2 - WALL_T / 2, end: W / 2 + WALL_T / 2 });
+          } else {
+            var perpV2 = panels.some(function (p) { return p.rot === 0 && Math.abs(p.y - crossY) <= LINE_TOL; });
+            if (perpV2) occupied.push({ start: crossY - WALL_T / 2, end: crossY + WALL_T / 2 });
+          }
+          occupied.sort(function (x2, y2) { return x2.start - y2.start; });
           var range = lineCentreRange(roomIdNum, W, D, a.rot, a.lineCoord, len);
           var first = occupied[0], last = occupied[occupied.length - 1];
           var desires = last ? [last.end + len / 2, first ? first.start - len / 2 : a.span / 2, a.span / 2] : [a.span / 2];
@@ -958,6 +1096,7 @@
             roomId = id;
             selected = null;
             notice = "";
+            crossDraft = null;
             renderAll();
           });
           el.appendChild(b);
@@ -1014,8 +1153,12 @@
         var viewRooms = ids.map(roomById).filter(Boolean);
         var offsets = new Map();
         var acc = 0;
-        viewRooms.forEach(function (vr) { offsets.set(vr.roomId, acc); acc += vr.widthM; });
-        var viewW = viewRooms.reduce(function (s, r) { return s + r.widthM; }, 0);
+        viewRooms.forEach(function (vr) {
+          offsets.set(vr.roomId, acc);
+          // 部屋同士の間には壁1枚分の隙間を開ける（2026-12-07）。
+          acc += vr.widthM + ROOM_GAP;
+        });
+        var viewW = viewRooms.reduce(function (s, r) { return s + r.widthM; }, 0) + ROOM_GAP * Math.max(0, viewRooms.length - 1);
         var viewD = Math.max.apply(null, [1].concat(viewRooms.map(function (r) { return r.depthM; })));
         var PAD = 1.7;
         svg.setAttribute("viewBox", (-PAD) + " " + (-PAD) + " " + (viewW + PAD * 2) + " " + (viewD + PAD * 2));
@@ -1040,8 +1183,14 @@
           for (gy = 1; gy < vr.depthM; gy += 1) {
             html += '<line x1="0" y1="' + gy + '" x2="' + vr.widthM + '" y2="' + gy + '" style="stroke:var(--grid)" stroke-width="0.03"></line>';
           }
-          html += '<line x1="' + vr.widthM / 2 + '" y1="0" x2="' + vr.widthM / 2 + '" y2="' + vr.depthM + '" style="stroke:var(--dim)" stroke-width="0.03" stroke-dasharray="0.22 0.14" opacity="0.45"></line>';
-          html += '<line x1="0" y1="' + vr.depthM / 2 + '" x2="' + vr.widthM + '" y2="' + vr.depthM / 2 + '" style="stroke:var(--dim)" stroke-width="0.03" stroke-dasharray="0.22 0.14" opacity="0.45"></line>';
+          var vrCrossY = crossYOf(vr);
+          var vrRailEnd = vr.roomId === 2 ? ROOM2_CROSS_RAIL_END : vr.depthM;
+          html += '<line x1="' + vr.widthM / 2 + '" y1="0" x2="' + vr.widthM / 2 + '" y2="' + vrRailEnd + '" style="stroke:var(--dim)" stroke-width="0.03" stroke-dasharray="0.22 0.14" opacity="0.45"></line>';
+          if (vr.roomId === 2) {
+            html += '<line x1="' + (vr.widthM / 2 - 0.3) + '" y1="' + ROOM2_CROSS_RAIL_END + '" x2="' + (vr.widthM / 2 + 0.3) + '" y2="' + ROOM2_CROSS_RAIL_END + '" style="stroke:var(--dim)" stroke-width="0.045" opacity="0.7"></line>';
+            html += '<text x="' + (vr.widthM / 2 + 0.42) + '" y="' + (ROOM2_CROSS_RAIL_END + 0.14) + '" font-size="0.34" style="fill:var(--dim)">レールはここまで（上から約7.29m）</text>';
+          }
+          html += '<line x1="0" y1="' + vrCrossY + '" x2="' + vr.widthM + '" y2="' + vrCrossY + '" style="stroke:var(--dim)" stroke-width="0.03" stroke-dasharray="0.22 0.14" opacity="0.45"></line>';
           html += '<rect x="0" y="0" width="' + vr.widthM + '" height="' + vr.depthM + '" fill="none" style="stroke:var(--border)" stroke-width="0.03"></rect>';
           html += '<line x1="0" y1="-0.45" x2="' + vr.widthM + '" y2="-0.45" style="stroke:var(--dim)" stroke-width="0.035"></line>';
           html += '<line x1="0" y1="-0.6" x2="0" y2="-0.3" style="stroke:var(--dim)" stroke-width="0.035"></line>';
@@ -1050,7 +1199,17 @@
           if (viewMode !== "single") {
             html += '<text x="0.25" y="0.85" font-size="0.55" style="fill:var(--dim)">' + esc(ROOM_META[vr.roomId].name) + "</text>";
           }
-          vr.layout.forEach(function (p) {
+          // Draw centre-line walls first and perimeter walls last, so a
+          // centre wall that reaches a side wall reads as stopping at it
+          // instead of piercing through it (notably Room 2's divider).
+          var drawOrdered = vr.layout.slice().sort(function (pa, pb) {
+            var rank = function (q) {
+              if (q.rot === 0) return (Math.abs(q.y - TOP_Y) <= 0.06 || Math.abs(q.y - (vr.depthM + WALL_T / 2)) <= 0.06) ? 1 : 0;
+              return (Math.abs(q.x - WALL_T / 2) <= 0.06 || Math.abs(q.x - (vr.widthM - WALL_T / 2)) <= 0.06) ? 1 : 0;
+            };
+            return rank(pa) - rank(pb);
+          });
+          drawOrdered.forEach(function (p) {
             var t = vTypes.get(p.t);
             if (!t) return;
             var Lp = effLenM(t, p.folded);
@@ -1100,6 +1259,11 @@
             var rm = roomById(rid);
             var panel = rm && rm.layout.find(function (p) { return keyOf(p.t, p.n) === key; });
             if (panel) startDrag(e, rm, panel, offsets);
+          });
+          g.addEventListener("dblclick", function (e) {
+            e.preventDefault();
+            lastTap = null;
+            removePanelByKey(Number(g.getAttribute("data-rid")), g.getAttribute("data-key"));
           });
         });
 
@@ -1319,9 +1483,42 @@
         });
       }
 
+      // 十字の横軸スライダー（全部屋共通、2026-12-07）
+      function renderCross() {
+        var room = curRoom();
+        if (!room) return;
+        var range = $("crossRange");
+        if (!range) return;
+        var val = crossDraft !== null ? crossDraft : crossYOf(room);
+        range.min = "1.35";
+        range.max = String(Math.max(1.4, room.depthM - 1.35));
+        range.step = "0.05";
+        range.value = String(val);
+        $("crossLabel").textContent = "十字の横軸の位置（全部屋共通・上から " + fmt2(val) + " m）";
+        $("applyCrossBtn").disabled = crossDraft === null;
+      }
+      // 横軸を全部屋一括で動かす。各室で横軸の上に置かれている壁も
+      // 一緒に移動する（2026-12-07）。
+      function applyCrossY(next) {
+        state.rooms.forEach(function (r) {
+          var clamped = Math.min(Math.max(next, 0.9), Math.max(0.9, r.depthM - 0.9));
+          var oldY = crossYOf(r);
+          r.layout = r.layout.map(function (p) {
+            return p.rot === 0 && Math.abs(p.y - oldY) <= 0.6 ? Object.assign({}, p, { y: rF(clamped) }) : p;
+          });
+        });
+        var room = curRoom();
+        crossY = Math.min(Math.max(next, 0.9), Math.max(0.9, room.depthM - 0.9));
+        crossDraft = null;
+        selected = null;
+        notice = "十字の横軸を全部屋一括で、上から " + fmt2(crossYOf(room)) + " mの位置に移動しました。";
+        renderAll();
+      }
+
       function renderAll() {
         renderTabs();
         renderSegs();
+        renderCross();
         renderPlan();
         renderSide();
       }
@@ -1348,7 +1545,7 @@
         var loc = toSvg(e);
         if (!loc) return;
         var off = offsets.get(rm.roomId) || 0;
-        dragRef = { rid: rm.roomId, key: keyOf(p.t, p.n), dx: loc.x - off - p.x, dy: loc.y - p.y, offsets: offsets };
+        dragRef = { rid: rm.roomId, key: keyOf(p.t, p.n), dx: loc.x - off - p.x, dy: loc.y - p.y, offsets: offsets, sx: e.clientX, sy: e.clientY, moved: false };
         selected = rm.roomId + ":" + keyOf(p.t, p.n);
         if (rm.roomId !== roomId) { roomId = rm.roomId; renderTabs(); renderSegs(); renderSide(); }
         try { $("plan").setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
@@ -1357,6 +1554,7 @@
       function onDragMove(e) {
         var drag = dragRef;
         if (!drag) return;
+        if (Math.abs(e.clientX - drag.sx) > 8 || Math.abs(e.clientY - drag.sy) > 8) drag.moved = true;
         var loc = toSvg(e);
         if (!loc) return;
         var rm = roomById(drag.rid);
@@ -1372,11 +1570,33 @@
         rm.layout = rm.layout.map(function (p) { return keyOf(p.t, p.n) === drag.key ? placed : p; });
         renderPlan();
       }
-      function endDrag() {
-        if (dragRef) {
-          dragRef = null;
-          renderSide();
+      var lastTap = null;
+      function endDrag(e) {
+        if (!dragRef) return;
+        var drag = dragRef;
+        dragRef = null;
+        // A tap that did not turn into a drag: two quick taps on the same
+        // wall (double tap / double click) remove that wall.
+        if (e && e.type === "pointerup" && !drag.moved) {
+          var tapId = drag.rid + ":" + drag.key;
+          var now = Date.now();
+          if (lastTap && lastTap.id === tapId && now - lastTap.time <= 450) {
+            lastTap = null;
+            removePanelByKey(drag.rid, drag.key);
+            return;
+          }
+          lastTap = { id: tapId, time: now };
         }
+        renderSide();
+      }
+      function removePanelByKey(rid, key) {
+        var rm = roomById(rid);
+        if (!rm) return;
+        rm.layout = rm.layout.filter(function (p) { return keyOf(p.t, p.n) !== key; });
+        if (selected === rid + ":" + key) selected = null;
+        notice = "壁をダブルタップで外しました。";
+        renderPlan();
+        renderSide();
       }
 
       // ------------------------------------------------------------------
@@ -1476,27 +1696,90 @@
       }
 
       // ------------------------------------------------------------------
-      // Export / import (JSON file)
+      // Export (PDF of all three room plans) / import (JSON file)
       // ------------------------------------------------------------------
-      function downloadJson(filename, obj) {
-        var blob = new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      function svgToImage(svgEl, titleText) {
+        return new Promise(function (resolve, reject) {
+          var clone = svgEl.cloneNode(true);
+          clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+          var vb = svgEl.viewBox.baseVal;
+          var Wpx = 1800;
+          var Hpx = Math.max(1, Math.round(Wpx * vb.height / vb.width));
+          clone.setAttribute("width", String(Wpx));
+          clone.setAttribute("height", String(Hpx));
+          var title = document.createElementNS("http://www.w3.org/2000/svg", "text");
+          title.setAttribute("x", "-1.55");
+          title.setAttribute("y", "-1.18");
+          title.setAttribute("font-size", "0.58");
+          title.setAttribute("font-family", "sans-serif");
+          title.setAttribute("style", "fill:var(--text)");
+          title.textContent = titleText;
+          clone.insertBefore(title, clone.firstChild);
+          var cs = getComputedStyle(document.documentElement);
+          var str = new XMLSerializer().serializeToString(clone);
+          ["--bg", "--surface", "--text", "--dim", "--border", "--accent", "--accent2", "--wall", "--wall-short", "--wall-long", "--wall-door-s", "--wall-door-m", "--wall-door-l", "--grid"].forEach(function (n) {
+            var v = cs.getPropertyValue(n).trim();
+            if (v) str = str.split("var(" + n + ")").join(v);
+          });
+          var url = URL.createObjectURL(new Blob([str], { type: "image/svg+xml;charset=utf-8" }));
+          var img = new Image();
+          img.onload = function () {
+            try {
+              var canvas = document.createElement("canvas");
+              canvas.width = Wpx;
+              canvas.height = Hpx;
+              var ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, Wpx, Hpx);
+              ctx.drawImage(img, 0, 0, Wpx, Hpx);
+              URL.revokeObjectURL(url);
+              resolve({ dataUrl: canvas.toDataURL("image/jpeg", 0.92), w: Wpx, h: Hpx });
+            } catch (err) {
+              URL.revokeObjectURL(url);
+              reject(err);
+            }
+          };
+          img.onerror = function () {
+            URL.revokeObjectURL(url);
+            reject(new Error("svg render failed"));
+          };
+          img.src = url;
+        });
       }
-      function exportWorkspace() {
-        downloadJson("gallery-wall-layout.json", {
-          app: "gallery-wall-simulator",
-          version: 1,
-          exportedAt: new Date().toISOString(),
-          rooms: state.rooms,
-          panelTypes: state.panelTypes,
-          savedLayouts: state.savedLayouts,
+      function exportPdf() {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          notice = "PDFを作成するための読み込みができていません。通信環境を確認して、もう一度お試しください。";
+          renderSide();
+          return;
+        }
+        var prevRoom = roomId, prevView = viewMode, prevSel = selected;
+        var dateStr = new Date().toLocaleDateString("ja-JP", { year: "numeric", month: "numeric", day: "numeric" });
+        var jobs = [1, 2, 3].map(function (rid) {
+          roomId = rid;
+          viewMode = "single";
+          selected = null;
+          renderPlan();
+          return svgToImage($("plan"), ROOM_META[rid].name + " 平面図（" + dateStr + "）");
+        });
+        Promise.all(jobs).then(function (imgs) {
+          var doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+          imgs.forEach(function (im, i) {
+            if (i > 0) doc.addPage();
+            var margin = 12;
+            var maxW = 210 - margin * 2, maxH = 297 - margin * 2;
+            var w = maxW, h = maxW * im.h / im.w;
+            if (h > maxH) { h = maxH; w = maxH * im.w / im.h; }
+            doc.addImage(im.dataUrl, "JPEG", margin + (maxW - w) / 2, margin, w, h);
+          });
+          doc.save("gallery-wall-layout.pdf");
+          notice = "全室の平面図をPDFに書き出しました。";
+        }).catch(function () {
+          notice = "PDFを作成できませんでした。";
+        }).then(function () {
+          roomId = prevRoom;
+          viewMode = prevView;
+          selected = prevSel;
+          renderAll();
         });
       }
       function importWorkspace(file) {
@@ -1532,6 +1815,14 @@
             nextTypeId = types.reduce(function (m, t) { return Math.max(m, t.id); }, 0) + 1;
             nextSavedId = saved.length + 1;
             state.rooms.forEach(clampRoomLayout);
+            // 十字の横軸の位置もファイルに含まれていれば復元する。
+            if (typeof data.crossY === "number" && isFinite(data.crossY)) {
+              crossY = Math.min(Math.max(data.crossY, 0.9), 30);
+            } else if (Array.isArray(data.rooms)) {
+              var withCross = data.rooms.find(function (x) { return x && typeof x.crossYM === "number" && isFinite(x.crossYM); });
+              if (withCross) crossY = Math.min(Math.max(withCross.crossYM, 0.9), 30);
+            }
+            crossDraft = null;
             selected = null;
             syncedCfgRoom = null;
             notice = "ファイルを読み込みました。";
@@ -1560,6 +1851,17 @@
         svg.addEventListener("pointercancel", endDrag);
         svg.addEventListener("pointerdown", function () {
           if (!dragRef) { selected = null; renderPlan(); }
+        });
+
+        $("crossRange").addEventListener("input", function (e) {
+          crossDraft = Number(e.target.value);
+          renderCross();
+        });
+        $("applyCrossBtn").addEventListener("click", function () {
+          if (crossDraft !== null) applyCrossY(crossDraft);
+        });
+        $("resetCrossBtn").addEventListener("click", function () {
+          applyCrossY(curRoom().depthM / 2);
         });
 
         $("applyPresetBtn").addEventListener("click", function () {
@@ -1608,7 +1910,7 @@
           renderSide();
         });
 
-        $("exportBtn").addEventListener("click", exportWorkspace);
+        $("exportBtn").addEventListener("click", exportPdf);
         $("importBtn").addEventListener("click", function () { $("importFile").click(); });
         $("importFile").addEventListener("change", function (e) {
           var f = e.target.files && e.target.files[0];
