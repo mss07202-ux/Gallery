@@ -1576,8 +1576,27 @@
           clone.insertBefore(title, clone.firstChild);
           var cs = getComputedStyle(document.documentElement);
           var str = new XMLSerializer().serializeToString(clone);
+          // PDFでは部屋の中も含めて白地にする（ダークモードでも白）。
+          // そのままだと消えてしまう縦横の線（グリッド・十字・寸法・
+          // 部屋の輪郭）は、白の上でも見える濃さで残す。
+          var pdfVars = {
+            "--bg": "#ffffff",
+            "--surface": "#ffffff",
+            "--text": "#000000",
+            "--dim": "#444444",
+            "--border": "#888888",
+            "--accent": "#2e4a62",
+            "--accent2": "#bc3f2e",
+            "--wall": "#2e4a62",
+            "--wall-short": "#4e7d5b",
+            "--wall-long": "#ad7c22",
+            "--wall-door-s": "#2e7f76",
+            "--wall-door-m": "#86598a",
+            "--wall-door-l": "#9a5b38",
+            "--grid": "#dddddd"
+          };
           ["--bg", "--surface", "--text", "--dim", "--border", "--accent", "--accent2", "--wall", "--wall-short", "--wall-long", "--wall-door-s", "--wall-door-m", "--wall-door-l", "--grid"].forEach(function (n) {
-            var v = cs.getPropertyValue(n).trim();
+            var v = pdfVars[n] || cs.getPropertyValue(n).trim();
             if (v) str = str.split("var(" + n + ")").join(v);
           });
           var url = URL.createObjectURL(new Blob([str], { type: "image/svg+xml;charset=utf-8" }));
