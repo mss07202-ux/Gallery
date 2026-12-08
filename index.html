@@ -125,9 +125,9 @@
       .rules-room-title { font-size: 0.875rem; font-weight: 700; margin: 1rem 0 0; }
       .rules-room-title:first-child { margin-top: 0.25rem; }
       .rules-list { margin-top: 0.5rem; }
-      /* 図面の下の帯：左に「基本配置に戻す／すべて外す」、右の空きに未配置の壁 */
+      /* 図面の下の帯：未配置の壁だけを帯いっぱいに広げて並べる
+         （「基本配置に戻す」は右列の下へ移動、「すべて外す」は廃止） */
       .under-plan { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.6rem 1rem; margin-top: 0.75rem; }
-      .under-plan .btn-row { flex: 0 0 auto; }
       .tray-section { margin-top: 1rem; }
       .under-plan .tray-section { flex: 1 1 22rem; min-width: 0; margin-top: 0; }
       .tray-section h2 { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; margin: 0; }
@@ -172,7 +172,11 @@
         padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.75rem);
       }
       body.fit-single .top-controls { flex: 0 0 auto; margin-top: 0.4rem; }
-      body.fit-single .size-note { margin-top: 0.35rem; font-size: 0.8rem; line-height: 1.45; }
+      /* 寸法メモは部屋ごとに文の長さが違い、折り返し行数が変わると
+         その分だけ図面の高さが変わってしまう。行数によらず高さを
+         2行分に固定し、展示室1・2・3を切り替えても図面の表示領域が
+         変わらないようにする */
+      body.fit-single .size-note { margin-top: 0.35rem; font-size: 0.8rem; line-height: 1.45; height: 3em; overflow: hidden; flex: 0 0 auto; }
       body.fit-single .layout { flex: 1 1 auto; min-height: 0; margin-top: 0.5rem; gap: 0; }
       body.fit-single .plan-and-rules { flex: 1 1 auto; min-height: 0; align-items: stretch; }
       body.fit-single .plan-section { display: flex; flex-direction: column; min-height: 0; height: 100%; }
@@ -180,17 +184,19 @@
       body.fit-single #viewSeg .seg-label { margin: 0; white-space: nowrap; }
       body.fit-single .plan-wrap { flex: 1 1 auto; min-height: 0; margin-top: 0 !important; }
       body.fit-single .under-plan { flex: 0 0 auto; margin-top: 0.45rem; }
-      body.fit-single .stats { flex: 0 0 auto; margin-top: 0.4rem; font-size: 0.8rem; }
-      body.fit-single .legend { flex: 0 0 auto; margin-top: 0.2rem; }
       body.fit-single .notice { flex: 0 0 auto; }
       body.fit-single .notice:empty { display: none; }
-      /* 未配置の壁は図面の下の帯（ボタンの右の空き）に横に並べ、「＋ 置く」まで見せる */
+      /* 未配置の壁は図面の下の帯いっぱいに横に並べ、「＋ 置く」まで見せる。
+         部屋ごとに壁の種類の数が違っても帯は必ず1行に収め、帯の高さが
+         変わって図面の表示領域が動かないようにする */
       body.fit-single .tray-section {
         display: flex; align-items: flex-start; gap: 0.75rem;
       }
       body.fit-single .tray-section h2 { font-size: 0.95rem; white-space: nowrap; padding-top: 0.45rem; }
-      body.fit-single .tray-grid { flex: 1 1 auto; min-width: 0; margin-top: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-      body.fit-single .tray-grid > li { flex: 1 1 11rem; min-width: 0; }
+      body.fit-single .tray-grid { flex: 1 1 auto; min-width: 0; margin-top: 0; display: flex; flex-wrap: nowrap; gap: 0.4rem; }
+      body.fit-single .tray-grid > li { flex: 1 1 0; min-width: 0; }
+      body.fit-single .tray-main { flex-wrap: nowrap; }
+      body.fit-single .tray-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       body.fit-single .tray-row { padding: 0.3rem 0.45rem; flex-wrap: nowrap; }
       body.fit-single .tray-row .btn { padding: 0.25rem 0.85rem; white-space: nowrap; }
       /* 右列は列の中でだけスクロールさせ、ページ自体は動かさない。
@@ -205,28 +211,25 @@
       }
       @media (max-width: 640px) {
         /* スマホでは各帯を1行・細身にして、図面の高さを確保する */
-        body.fit-single .size-note { font-size: 0.72rem; line-height: 1.4; }
+        /* スマホでは寸法メモが最大3行になるため、高さは3行分に固定する */
+        body.fit-single .size-note { font-size: 0.72rem; line-height: 1.4; height: 4.3em; }
         body.fit-single #viewSeg { flex-wrap: nowrap; gap: 0.35rem; }
         body.fit-single #viewSeg .seg-label { display: none; }
         body.fit-single #viewSeg .seg { flex-wrap: nowrap; gap: 0.25rem; }
         body.fit-single #viewSeg .seg button { font-size: 0.7rem; padding: 0.18rem 0.42rem; white-space: nowrap; min-height: 1.9rem; }
         body.fit-single .plan-wrap { min-height: 30dvh; padding: 0.35rem; }
         body.fit-single .under-plan { margin-top: 0.35rem; gap: 0.4rem 0.6rem; }
-        body.fit-single .plan-section .btn-row .btn { padding: 0.22rem 0.8rem; font-size: 0.8rem; min-height: 1.9rem; }
-        body.fit-single .stats { margin-top: 0.3rem; font-size: 0.72rem; gap: 0.1rem 0.6rem; }
-        body.fit-single .legend { margin-top: 0.15rem; gap: 0.15rem 0.5rem; }
-        body.fit-single .legend .lg-label { display: none; }
-        body.fit-single .legend .lg-item { font-size: 0.68rem; gap: 0.25rem; }
-        body.fit-single .legend .swatch { width: 1rem; height: 0.6rem; }
         body.fit-single .tray-section { flex-direction: column; gap: 0.25rem; margin-top: 0; flex: 1 1 100%; }
         body.fit-single .tray-section h2 { font-size: 0.85rem; padding-top: 0; }
-        body.fit-single .tray-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; width: 100%; }
+        /* 2列にすると、壁の種類が3種の部屋も4種の部屋も2行でそろい、
+           部屋を切り替えても帯の高さ（＝図面の高さ）が変わらない */
+        body.fit-single .tray-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.35rem; width: 100%; }
         body.fit-single .tray-grid > li { flex: none; min-width: 0; }
         body.fit-single .tray-row { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0.3rem; padding: 0.35rem 0.4rem; }
         body.fit-single .tray-main { gap: 0.35rem; }
         body.fit-single .tray-main .swatch.big { width: 1.1rem; height: 0.7rem; }
         body.fit-single .tray-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
-        body.fit-single .tray-name { font-size: 0.74rem; font-weight: 500; }
+        body.fit-single .tray-name { font-size: 0.74rem; font-weight: 500; white-space: normal; overflow: visible; text-overflow: clip; }
         body.fit-single .tray-meta { display: none; }
         body.fit-single .tray-left { margin-left: 0; font-size: 0.7rem; }
         body.fit-single .tray-row .acts { margin-left: 0; display: block; }
@@ -235,11 +238,6 @@
       }
       .panel-g { cursor: grab; touch-action: none; }
 
-      .stats { margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.875rem; }
-      .stats .warn { color: var(--accent2); font-weight: 500; }
-      .legend { margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.35rem 0.75rem; align-items: center; }
-      .legend .lg-label { font-size: 0.75rem; color: var(--dim); }
-      .legend .lg-item { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; }
       .swatch { display: inline-block; height: 0.75rem; width: 1.5rem; border-radius: 3px; flex-shrink: 0; }
 
 
@@ -251,6 +249,13 @@
       }
       .sel-panel:empty { display: none; }
       .sel-panel .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+      /* 「基本配置に戻す」：右列のいちばん下（選択中の壁のパネルの下）に置く */
+      .basic-panel {
+        border: 1px solid var(--border); background: var(--surface);
+        border-radius: var(--radius); padding: 0.85rem 0.9rem;
+      }
+      .basic-panel .btn { width: 100%; }
 
       .btn {
         border-radius: 999px; padding: 0.4rem 1.1rem; font-size: 0.875rem;
@@ -329,7 +334,8 @@
         }
         svg.plan { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
         /* 操作用のボタン類は紙に出さない */
-        .room-tabs, #viewSeg, .btn-row, .save-panel, .tray-section, button, .file-input, #selectedActions, .notice { display: none !important; }
+        .room-tabs, #viewSeg, .btn-row, .save-panel, .tray-section, button, .file-input, #selectedActions, .basic-panel, .notice { display: none !important; }
+        body.fit-single .size-note { height: auto !important; overflow: visible !important; }
         .side-column { padding-top: 0 !important; }
         .plan-wrap.single-fit svg.plan, .plan-wrap.multi-fit svg.plan { height: auto !important; width: 100% !important; }
         .plan-wrap.multi-fit { display: block !important; overflow: visible !important; }
@@ -369,17 +375,11 @@
             <svg id="plan" class="plan" role="application" aria-label="平面図。壁パネルをドラッグで移動できます"></svg>
           </div>
           <div class="under-plan">
-            <div class="btn-row">
-              <button type="button" class="btn primary" id="applyBasicBtn">基本配置に戻す</button>
-              <button type="button" class="btn" id="clearAllBtn">すべて外す</button>
-            </div>
             <section class="tray-section" aria-label="未配置の壁">
               <h2>未配置の壁</h2>
               <ul class="tray-grid" id="trayList"></ul>
             </section>
           </div>
-          <div class="stats" id="stats"></div>
-          <div class="legend" id="legend" aria-label="壁の色の凡例"></div>
           <p class="notice" id="notice" role="status" style="margin:0.5rem 0 0"></p>
         </section>
 
@@ -409,6 +409,10 @@
           </section>
 
           <section class="sel-panel" id="selectedActions" aria-label="選択中の壁の操作"></section>
+
+          <div class="basic-panel">
+            <button type="button" class="btn primary" id="applyBasicBtn">基本配置に戻す</button>
+          </div>
         </div>
         </div>
 
@@ -1370,29 +1374,6 @@
           });
         });
 
-        // Stats
-        var viewTotal = viewRooms.reduce(function (s, r) { return s + typesOfRoom(r.roomId).reduce(function (a, t) { return a + t.count; }, 0); }, 0);
-        var viewLen = viewRooms.reduce(function (s, r) { return s + r.layout.reduce(function (a, p) { return a + lenOfRoom(r.roomId)(p); }, 0); }, 0);
-        var viewProblems = 0;
-        problemsByRoom.forEach(function (set) { viewProblems += set.size; });
-        var statsHtml = "<span>配置済み <strong>" + viewPlaced + "</strong> / " + viewTotal + " 枚</span>"
-          + "<span>壁の総延長 <strong>" + fmt2(viewLen) + "</strong> m</span>"
-          + "<span>未配置 <strong>" + (viewTotal - viewPlaced) + "</strong> 枚</span>";
-        if (viewProblems > 0) {
-          statsHtml += '<span class="warn">重なり・はみ出し ' + viewProblems + " 件（破線の壁）</span>";
-        }
-        $("stats").innerHTML = statsHtml;
-
-        // Legend
-        var lg = '<span class="lg-label">壁の色（サイズ別）</span>';
-        viewRooms.forEach(function (vr) {
-          typesOfRoom(vr.roomId).forEach(function (t) {
-            lg += '<span class="lg-item"><span class="swatch" style="background-color:' + panelColor(t) + '"></span>'
-              + (viewMode !== "single" ? esc(ROOM_META[vr.roomId].name) + " " : "") + esc(typeLabel(t)) + "</span>";
-          });
-        });
-        $("legend").innerHTML = lg;
-
         renderSelectedBar();
         renderRules();
       }
@@ -1881,11 +1862,6 @@
           if (!dragRef) { selected = null; renderPlan(); }
         });
 
-        $("clearAllBtn").addEventListener("click", function () {
-          selected = null;
-          notice = "";
-          updatePanels(roomId, []);
-        });
         $("applyBasicBtn").addEventListener("click", function () {
           var room = curRoom();
           var meta = curMeta();
