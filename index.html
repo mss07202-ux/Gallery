@@ -126,7 +126,7 @@
       .rules-room-title:first-child { margin-top: 0.25rem; }
       .rules-list { margin-top: 0.5rem; }
       /* 図面の下の帯：未配置の壁だけを帯いっぱいに広げて並べる
-         （「基本配置に戻す」は右列の下へ移動、「すべて外す」は廃止） */
+         （「基本配置」は右列の下へ移動、「すべて外す」は廃止） */
       .under-plan { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.6rem 1rem; margin-top: 0.75rem; }
       .tray-section { margin-top: 1rem; }
       .under-plan .tray-section { flex: 1 1 22rem; min-width: 0; margin-top: 0; }
@@ -188,14 +188,10 @@
       /* 警告表示用の領域は、警告の有無にかかわらず固定の高さで常時
          確保する。空のときも潰さないので、警告が出たり消えたりしても
          図面の表示領域と大きさは一切変わらない。確保する高さは、
-         警告文が出ているとき（1行分）と同じにする。その分も含めて
-         図面が枠に収まるよう、plan-wrap は残りの高さで決まる。
-         警告文が折り返して2行になる幅では2行分を確保する
-         （横並びレイアウトで列が狭くなる帯と、スマホ幅の帯） */
+         通知が出ているとき（1行分ちょうど）と同じにする。その分も
+         含めて図面が枠に収まるよう、plan-wrap は残りの高さで決まる。
+         残る通知はすべて1行に収まるため、全幅で1行分だけ確保する */
       body.fit-single .notice { flex: 0 0 auto; height: 1.7em; }
-      @media (max-width: 980px) and (min-width: 921px), (max-width: 650px) {
-        body.fit-single .notice { height: 3.4em; }
-      }
       /* 未配置の壁は図面の下の帯いっぱいに横に並べ、「＋ 置く」まで見せる。
          部屋ごとに壁の種類の数が違っても帯は必ず1行に収め、帯の高さが
          変わって図面の表示領域が動かないようにする */
@@ -260,12 +256,31 @@
       .sel-panel:empty { display: none; }
       .sel-panel .acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
-      /* 「基本配置に戻す」：右列のいちばん下（選択中の壁のパネルの下）に置く */
+      /* 「基本配置」：右列のいちばん下（選択中の壁のパネルの下）に置く */
       .basic-panel {
         border: 1px solid var(--border); background: var(--surface);
         border-radius: var(--radius); padding: 0.85rem 0.9rem;
       }
       .basic-panel .btn { width: 100%; }
+      /* 選択中の壁の操作＋「基本配置」を包む行。PCでは display:contents で
+         従来どおり右列に縦並びにし、スマホでは1行の横並びにする */
+      .action-row { display: contents; }
+      /* 右上の「出力」ボタンと形式選択メニュー：PCでは出さない */
+      .export-menu-wrap { display: none; position: relative; }
+      .export-menu-btn { white-space: nowrap; }
+      .export-menu {
+        position: absolute; right: 0; top: calc(100% + 0.35rem); z-index: 60;
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: var(--radius); padding: 0.35rem;
+        display: flex; flex-direction: column; gap: 0.25rem;
+        min-width: 12.5rem; box-shadow: 0 10px 28px rgba(0,0,0,0.22);
+      }
+      .export-menu[hidden] { display: none; }
+      .export-menu button {
+        border: 1px solid var(--border); background: var(--surface); color: var(--text);
+        border-radius: 8px; padding: 0.45rem 0.7rem; font-size: 0.82rem;
+        text-align: left; white-space: nowrap; min-height: 2.1rem;
+      }
 
       .btn {
         border-radius: 999px; padding: 0.4rem 1.1rem; font-size: 0.875rem;
@@ -327,21 +342,24 @@
       .dashed { border-style: dashed; }
       .file-input { display: none; }
 
-      /* 「＋置く」ボタン内の残数表示と、スマホ専用の書き出しパネルは
-         PC表示では出さない（スマホ用メディアクエリの中でだけ表示する） */
+      /* 「＋置く」ボタン内の残数表示はPC表示では出さない
+         （スマホ用メディアクエリの中でだけ表示する） */
       .btn-left-count { display: none; }
-      .mobile-export-panel { display: none; }
 
       /* ================================================================
          スマホ表示（狭い画面幅）専用のUI（2026-12-08指示）
          ・表示は展示室ごとの1室表示のみ（「表示する空間」の切替は出さない）
          ・ページ全体を縦スクロールにし、右列の内部スクロールはやめる
-         ・並び順：図面 → 未配置の壁 → 選択中の壁の操作 → 基本配置に戻す
-           → 配置の保存（見出しなし）→ 配置ルールの確認 → PDF → JPEG
+         ・並び順：図面 → 未配置の壁 → 操作ボタンと「基本配置」の行
+           → 配置の保存（見出しなし）→ 配置ルールの確認
+         ・選択中の壁の操作ボタンは小さくし、「基本配置」も含めて1行に
+           横並びにする。壁未選択時は「基本配置」だけがその行に出る
+         ・書き出しは右上（展示室タブの行の右側）の「出力」ボタンに一本化し、
+           押すとPDF／JPEGの選択メニューを出す。一番下の書き出しボタンは無し
          ・「未配置の壁」の見出しは出さず、残数は「＋置く」ボタンの中に
            入れて、壁ごとの表示をコンパクトにする
          ・「JSONファイルから読み込む」は出さない
-         PC表示（921px以上）は従来のまま一切変えない。
+         PC表示（921px以上）は「基本配置」への文言変更以外は従来のまま。
          ================================================================ */
       @media (max-width: 920px) {
         /* ページ全体を通常の縦スクロールに戻す（フィット表示を解除） */
@@ -357,41 +375,68 @@
         /* 警告文（notice）は、未配置の壁と操作パネルの間には置かない。
            plan-section 内の並び順を order で入れ替え、図面の直下へ移す。
            スマホでは図面の高さが 54dvh 固定なので、警告が出ても消えても
-           図面の大きさは変わらない。さらに空のときは高さを確保せず
-           完全に畳むので、未配置の壁のすぐ下に操作パネルが続く
-           （従来はこの確保領域が暗い空白の帯に見えていた） */
+           図面の大きさは変わらない。通知の領域は、通知が出ていない
+           ときも含めて常時「文字1行分ちょうど」の高さで固定して確保
+           する（font-size 0.875rem × line-height 1.5 × 1行 ＝ 1.5em）。
+           これ以上は広げないので余分な空白はできず、通知が出ても
+           消えても下の未配置の壁は一切動かない。空のときも畳まない */
         body.fit-single .notice {
-          order: 1; flex: 0 0 auto; height: auto; min-height: 0;
-          margin: 0.35rem 0 0 !important; line-height: 1.5;
+          order: 1; flex: 0 0 auto; height: 1.5em !important; min-height: 1.5em !important;
+          margin: 0.35rem 0 0 !important; line-height: 1.5; overflow: hidden;
         }
-        body.fit-single .notice:empty { display: none; }
-        body.fit-single .under-plan { order: 2; }
+        /* 未配置の壁は、確保した通知領域のすぐ下に続く位置で固定する：
+           帯の上の余白は最小限にし、トレイ側にも余分なマージンを
+           残さない */
+        body.fit-single .under-plan { order: 2; margin-top: 0.3rem; }
+        body.fit-single .under-plan .tray-section { margin-top: 0; }
         /* 右列は内部スクロールさせず、ページの流れに縦並びで出す。
-           並び順は order で指定する：選択中の壁の操作 → 基本配置に戻す
-           → 配置の保存 → 配置ルール → 書き出し（PDF／JPEG）。
-           選択中の壁の操作を未配置の壁の直後・基本配置より上に置くことで、
-           壁をタップしたときにスクロールしなくてもボタンに届きやすくする
-           （2026-12-08追加指示・スマホ表示のみ。PC表示は変えない） */
+           並び順は order で指定する：操作ボタンと「基本配置」の行
+           → 配置の保存 → 配置ルール。書き出しは右上の「出力」ボタンに
+           一本化したので、一番下の書き出しパネルは置かない */
         body.fit-single .side-column {
           height: auto; max-height: none; overflow: visible;
           flex: none; width: 100%; max-width: none; gap: 0.75rem;
         }
-        .sel-panel { order: 1; }
-        .basic-panel { order: 2; }
-        .save-panel { order: 3; }
-        .rules-panel { order: 4; }
-        .mobile-export-panel { order: 5; }
+        .action-row { order: 1; }
+        .save-panel { order: 2; }
+        .rules-panel { order: 3; }
+        /* 操作ボタンと「基本配置」の行：ボタンも文字も小さくし、
+           扉を畳む／開く・180°回転・90°回転・外す・基本配置を
+           1行に横並びで収める。パネルの枠・余白は外して1つの帯にする。
+           壁を選んでいないときは選択パネルが空（display:none）になり、
+           「基本配置」だけがこの行に出る */
+        .action-row {
+          display: flex; flex-wrap: nowrap; align-items: stretch;
+          gap: 0.3rem; min-width: 0;
+        }
+        /* パネルと .acts の包みは display:contents で外し、行の中の
+           ボタン全部を .action-row の直接の子として扱う。全ボタンに
+           flex: 1 1 0 を付けるので、ボタンの数によらず行の幅いっぱいに
+           均等な幅で並ぶ：
+           ・壁未選択時（操作ボタンが無いとき）は「基本配置」だけが
+             行の幅いっぱいに大きく広がる
+           ・普通の壁：90°回転・外す・基本配置の3つが均等
+           ・扉付きの壁：扉を畳む/開く・180°回転・90°回転・外す・
+             基本配置の全部が均等 */
+        .action-row .sel-panel { display: contents; }
+        .action-row .sel-panel .acts { display: contents; }
+        .action-row .basic-panel { display: contents; }
+        .action-row .btn {
+          flex: 1 1 0; min-width: 0;
+          font-size: 0.7rem; line-height: 1.25;
+          padding: 0.28rem 0.3rem; min-height: 1.85rem;
+          white-space: nowrap;
+        }
+        /* 右上の「出力」ボタン：展示室タブの行の右側の空きに置く */
+        .export-menu-wrap { display: block; margin-left: auto; flex: 0 0 auto; }
+        .export-menu-btn {
+          font-size: 0.8rem; padding: 0.22rem 0.85rem; min-height: 1.9rem;
+          border-radius: 999px;
+        }
         /* 配置の保存：見出しと、PC用の書き出し行（PDF／JSON）は出さない。
            名前入力・保存ボタン・保存済み一覧は残す */
         .save-panel h2 { display: none; }
         .save-panel .btn-row { display: none; }
-        /* スマホ専用の書き出しパネル：PDFの下にJPEGを置く */
-        .mobile-export-panel {
-          display: flex; flex-direction: column; gap: 0.5rem;
-          border: 1px solid var(--border); background: var(--surface);
-          border-radius: var(--radius); padding: 0.85rem 0.9rem;
-        }
-        .mobile-export-panel .btn { width: 100%; }
         /* 未配置の壁：見出しは出さず、1行の細いカードにコンパクト化。
            残数は別の場所に出さず「＋置く」ボタンの中に入れる */
         body.fit-single .tray-section { flex-direction: column; gap: 0.35rem; }
@@ -430,7 +475,7 @@
         }
         svg.plan { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
         /* 操作用のボタン類は紙に出さない */
-        .room-tabs, #viewSeg, .btn-row, .save-panel, .tray-section, button, .file-input, #selectedActions, .basic-panel, .notice, .mobile-export-panel { display: none !important; }
+        .room-tabs, #viewSeg, .btn-row, .save-panel, .tray-section, button, .file-input, #selectedActions, .basic-panel, .notice, .export-menu-wrap { display: none !important; }
         body.fit-single .size-note { height: auto !important; overflow: visible !important; }
         .side-column { padding-top: 0 !important; }
         .plan-wrap.single-fit svg.plan, .plan-wrap.multi-fit svg.plan { height: auto !important; width: 100% !important; }
@@ -461,6 +506,15 @@
       <div class="top-controls">
         <div class="room-tabs" id="roomTabs" role="group" aria-label="展示室の切り替え"></div>
         <div id="viewSeg" class="view-seg-top"></div>
+        <!-- スマホ表示のときだけ右上に出る「出力」ボタン。押すと
+             PDF／JPEGの選択メニューを出す（PCではCSSで隠す） -->
+        <div class="export-menu-wrap">
+          <button type="button" class="btn outline-accent export-menu-btn" id="exportMenuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="exportMenu">出力</button>
+          <div class="export-menu" id="exportMenu" role="menu" hidden>
+            <button type="button" id="exportMenuPdf" role="menuitem">PDFで書き出す（全室・A4横1枚に）</button>
+            <button type="button" id="exportMenuJpeg" role="menuitem">JPEGで書き出す（全室）</button>
+          </div>
+        </div>
       </div>
       <p class="size-note" id="sizeNote"></p>
 
@@ -504,17 +558,16 @@
             </div>
           </section>
 
-          <section class="sel-panel" id="selectedActions" aria-label="選択中の壁の操作"></section>
+          <!-- 選択中の壁の操作＋「基本配置」。PCでは右列に縦並び、
+               スマホでは1行に横並びになる（CSSの .action-row で制御）。
+               スマホの書き出しは右上の「出力」ボタンに一本化したので、
+               一番下のPDF／JPEGボタンは置かない -->
+          <div class="action-row">
+            <section class="sel-panel" id="selectedActions" aria-label="選択中の壁の操作"></section>
 
-          <div class="basic-panel">
-            <button type="button" class="btn primary" id="applyBasicBtn">基本配置に戻す</button>
-          </div>
-
-          <!-- スマホ表示のときだけ出る書き出しパネル（配置ルールの下）。
-               PCでは表示しない（CSSで制御）。 -->
-          <div class="mobile-export-panel">
-            <button type="button" class="btn outline-accent" id="exportBtnMobile">PDFで書き出す（全室・A4横1枚に）</button>
-            <button type="button" class="btn outline-accent" id="exportJpegBtn">JPEGで書き出す（全室）</button>
+            <div class="basic-panel">
+              <button type="button" class="btn primary" id="applyBasicBtn">基本配置</button>
+            </div>
           </div>
         </div>
         </div>
@@ -1467,7 +1520,7 @@
         var viewPlaced = viewRooms.reduce(function (s, r) { return s + r.layout.length; }, 0);
         if (viewPlaced === 0) {
           html += '<text x="' + viewW / 2 + '" y="' + (viewD / 2 - 0.35) + '" text-anchor="middle" font-size="0.5" style="fill:var(--dim)">壁はまだ置かれていません</text>';
-          html += '<text x="' + viewW / 2 + '" y="' + (viewD / 2 + 0.35) + '" text-anchor="middle" font-size="0.42" style="fill:var(--dim)">「基本配置に戻す」か下の「＋ 置く」から始めてください</text>';
+          html += '<text x="' + viewW / 2 + '" y="' + (viewD / 2 + 0.35) + '" text-anchor="middle" font-size="0.42" style="fill:var(--dim)">「基本配置」か下の「＋ 置く」から始めてください</text>';
         }
         svg.innerHTML = html;
         svg.querySelectorAll(".panel-g").forEach(function (g) {
@@ -1779,7 +1832,7 @@
         if (n >= type.count) return;
         var spot = findCrossSpot(roomId, room.widthM, room.depthM, panels, lenOfRoom(roomId), effLenM(type));
         if (!spot) {
-          notice = "十字のラインに空きがなく、この壁は置けませんでした。十字の壁を外してから置いてください。";
+          notice = "";
           renderSide();
           return;
         }
@@ -2101,10 +2154,31 @@
         });
 
         $("exportBtn").addEventListener("click", exportPdf);
-        var exportBtnMobile = $("exportBtnMobile");
-        if (exportBtnMobile) exportBtnMobile.addEventListener("click", exportPdf);
-        var exportJpegBtn = $("exportJpegBtn");
-        if (exportJpegBtn) exportJpegBtn.addEventListener("click", exportJpeg);
+        // スマホ右上の「出力」ボタン：押すとPDF／JPEGの選択メニューを
+        // 開閉し、選ぶとその形式で全室平面図を書き出してメニューを閉じる。
+        var exportMenuBtn = $("exportMenuBtn");
+        var exportMenu = $("exportMenu");
+        if (exportMenuBtn && exportMenu) {
+          var closeExportMenu = function () {
+            exportMenu.hidden = true;
+            exportMenuBtn.setAttribute("aria-expanded", "false");
+          };
+          exportMenuBtn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var willOpen = exportMenu.hidden;
+            exportMenu.hidden = !willOpen;
+            exportMenuBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+          });
+          exportMenu.addEventListener("click", function (e) { e.stopPropagation(); });
+          document.addEventListener("click", closeExportMenu);
+          document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") closeExportMenu();
+          });
+          var exportMenuPdf = $("exportMenuPdf");
+          if (exportMenuPdf) exportMenuPdf.addEventListener("click", function () { closeExportMenu(); exportPdf(); });
+          var exportMenuJpeg = $("exportMenuJpeg");
+          if (exportMenuJpeg) exportMenuJpeg.addEventListener("click", function () { closeExportMenu(); exportJpeg(); });
+        }
 
         // スマホ幅では常に1室表示にする。幅がスマホ側へ変わったときも
         // 複合表示のまま残らないよう、その場で1室表示へ戻す。
