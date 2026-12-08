@@ -174,11 +174,10 @@
         padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.75rem);
       }
       body.fit-single .top-controls { flex: 0 0 auto; margin-top: 0.4rem; }
-      /* 寸法メモは部屋ごとに文の長さが違い、折り返し行数が変わると
-         その分だけ図面の高さが変わってしまう。行数によらず高さを
-         2行分に固定し、展示室1・2・3を切り替えても図面の表示領域が
-         変わらないようにする */
-      body.fit-single .size-note { margin-top: 0.35rem; font-size: 0.8rem; line-height: 1.45; height: 3em; overflow: hidden; flex: 0 0 auto; }
+      /* 寸法メモは「展示室○：横幅m × 9.45m／天井高3m」の1行だけに
+         簡素化した（2026-12-08）。高さは1行分に固定し、展示室1・2・3を
+         切り替えても図面の表示領域が変わらないようにする */
+      body.fit-single .size-note { margin-top: 0.35rem; font-size: 0.8rem; line-height: 1.45; height: 1.5em; overflow: hidden; flex: 0 0 auto; }
       body.fit-single .layout { flex: 1 1 auto; min-height: 0; margin-top: 0.5rem; gap: 0; }
       body.fit-single .plan-and-rules { flex: 1 1 auto; min-height: 0; align-items: stretch; }
       body.fit-single .plan-section { display: flex; flex-direction: column; min-height: 0; height: 100%; }
@@ -222,8 +221,8 @@
       }
       @media (max-width: 640px) {
         /* スマホでは各帯を1行・細身にして、図面の高さを確保する */
-        /* スマホでは寸法メモが最大3行になるため、高さは3行分に固定する */
-        body.fit-single .size-note { font-size: 0.72rem; line-height: 1.4; height: 4.3em; }
+        /* スマホでは寸法メモは1行に収まるので、高さは1行分に固定する */
+        body.fit-single .size-note { font-size: 0.72rem; line-height: 1.4; height: 1.5em; }
         body.fit-single #viewSeg { flex-wrap: nowrap; gap: 0.35rem; }
         body.fit-single #viewSeg .seg-label { display: none; }
         body.fit-single #viewSeg .seg { flex-wrap: nowrap; gap: 0.25rem; }
@@ -337,8 +336,8 @@
          スマホ表示（狭い画面幅）専用のUI（2026-12-08指示）
          ・表示は展示室ごとの1室表示のみ（「表示する空間」の切替は出さない）
          ・ページ全体を縦スクロールにし、右列の内部スクロールはやめる
-         ・並び順：図面 → 未配置の壁 → 基本配置に戻す → 配置の保存
-           （見出しなし）→ 配置ルールの確認 → PDF → JPEG
+         ・並び順：図面 → 未配置の壁 → 選択中の壁の操作 → 基本配置に戻す
+           → 配置の保存（見出しなし）→ 配置ルールの確認 → PDF → JPEG
          ・「未配置の壁」の見出しは出さず、残数は「＋置く」ボタンの中に
            入れて、壁ごとの表示をコンパクトにする
          ・「JSONファイルから読み込む」は出さない
@@ -349,23 +348,37 @@
         body.fit-single main { height: auto; display: block; padding-bottom: max(env(safe-area-inset-bottom, 0px), 1.5rem); }
         body.fit-single .size-note { height: auto; overflow: visible; }
         body.fit-single .layout { flex: none; min-height: 0; }
-        body.fit-single .plan-and-rules { flex: none; min-height: 0; flex-direction: column; align-items: stretch; gap: 0.75rem; }
-        body.fit-single .plan-section { height: auto; min-height: 0; }
+        body.fit-single .plan-and-rules { flex: none; min-height: 0; flex-direction: column; align-items: stretch; gap: 0.5rem; }
+        body.fit-single .plan-section { height: auto; min-height: 0; display: flex; flex-direction: column; }
         /* 「表示する空間」の切替はスマホでは出さない（常に1室表示） */
         #viewSeg, body.fit-single #viewSeg { display: none !important; }
         /* 図面は画面幅いっぱい・適度な高さで見せる */
-        body.fit-single .plan-wrap { flex: none; height: 54dvh; min-height: 300px; margin-top: 0.25rem !important; }
-        body.fit-single .notice { height: auto; min-height: 1.7em; }
+        body.fit-single .plan-wrap { order: 0; flex: none; height: 54dvh; min-height: 300px; margin-top: 0.25rem !important; }
+        /* 警告文（notice）は、未配置の壁と操作パネルの間には置かない。
+           plan-section 内の並び順を order で入れ替え、図面の直下へ移す。
+           スマホでは図面の高さが 54dvh 固定なので、警告が出ても消えても
+           図面の大きさは変わらない。さらに空のときは高さを確保せず
+           完全に畳むので、未配置の壁のすぐ下に操作パネルが続く
+           （従来はこの確保領域が暗い空白の帯に見えていた） */
+        body.fit-single .notice {
+          order: 1; flex: 0 0 auto; height: auto; min-height: 0;
+          margin: 0.35rem 0 0 !important; line-height: 1.5;
+        }
+        body.fit-single .notice:empty { display: none; }
+        body.fit-single .under-plan { order: 2; }
         /* 右列は内部スクロールさせず、ページの流れに縦並びで出す。
-           並び順は order で指定する：基本配置 → 保存 → 選択中の壁の操作
-           → 配置ルール → 書き出し（PDF／JPEG） */
+           並び順は order で指定する：選択中の壁の操作 → 基本配置に戻す
+           → 配置の保存 → 配置ルール → 書き出し（PDF／JPEG）。
+           選択中の壁の操作を未配置の壁の直後・基本配置より上に置くことで、
+           壁をタップしたときにスクロールしなくてもボタンに届きやすくする
+           （2026-12-08追加指示・スマホ表示のみ。PC表示は変えない） */
         body.fit-single .side-column {
           height: auto; max-height: none; overflow: visible;
           flex: none; width: 100%; max-width: none; gap: 0.75rem;
         }
-        .basic-panel { order: 1; }
-        .save-panel { order: 2; }
-        .sel-panel { order: 3; }
+        .sel-panel { order: 1; }
+        .basic-panel { order: 2; }
+        .save-panel { order: 3; }
         .rules-panel { order: 4; }
         .mobile-export-panel { order: 5; }
         /* 配置の保存：見出しと、PC用の書き出し行（PDF／JSON）は出さない。
@@ -467,8 +480,8 @@
         </section>
 
         <div class="side-column">
-          <aside class="rules-panel" id="rulesPanel" aria-label="配置ルールの確認">
-            <button type="button" class="rules-toggle" id="rulesToggle" aria-expanded="true" aria-controls="rulesContent">
+          <aside class="rules-panel collapsed" id="rulesPanel" aria-label="配置ルールの確認">
+            <button type="button" class="rules-toggle" id="rulesToggle" aria-expanded="false" aria-controls="rulesContent">
               <span>配置ルールの確認</span><span class="chev" aria-hidden="true">▾</span>
             </button>
             <div id="rulesContent">
@@ -518,9 +531,9 @@
       // Constants — room data and placement rules (same as the Muse版).
       // ------------------------------------------------------------------
       var ROOM_META = {
-        1: { name: "展示室1", caption: "逆コの字 ＋ 十字", sizeNote: "7.91m × 9.45m（縦9.45m・90㎡）／天井高 3m（入って右側の壁面は3.5m）", defaultOuter: "gyaku", defaultCenter: "juuji" },
-        2: { name: "展示室2", caption: "ロの字 ＋ 十字（下短め）", sizeNote: "7.425m × 9.45m（縦9.45m・周りの部屋と同じ。短いのは中央の十字のレールだけ：縦レールは上から約7.70mまで、下の約1.75mはレールなし）／天井高 3m（左右・奥の壁面は3.5m）", defaultOuter: "ro", defaultCenter: "juujiShort" },
-        3: { name: "展示室3", caption: "コの字 ＋ 十字", sizeNote: "9.075m × 9.45m（縦9.45m・110㎡）／天井高 3m（入って左側の壁面は3.5m）", defaultOuter: "ko", defaultCenter: "juuji" },
+        1: { name: "展示室1", caption: "逆コの字 ＋ 十字", sizeNote: "7.91m × 9.45m／天井高3m", defaultOuter: "gyaku", defaultCenter: "juuji" },
+        2: { name: "展示室2", caption: "ロの字 ＋ 十字（下短め）", sizeNote: "7.425m × 9.45m／天井高3m", defaultOuter: "ro", defaultCenter: "juujiShort" },
+        3: { name: "展示室3", caption: "コの字 ＋ 十字", sizeNote: "9.075m × 9.45m／天井高3m", defaultOuter: "ko", defaultCenter: "juuji" },
       };
       var ROOM_DEFAULTS = {
         1: { widthM: 7.91, depthM: 9.45 },
@@ -1645,6 +1658,46 @@
         try { $("plan").setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
         renderPlan();
       }
+      // 指定した向きで、希望する中心位置に一番近いレール上の置き方を
+      // 返す（置けなければ null）。吸着と重なり防止は従来どおり
+      // snapToLines / placeWithoutOverlap に任せる。
+      function tryPlaceDrag(rm, target, rot, desired) {
+        var lenOf = lenOfRoom(rm.roomId);
+        var cand = Object.assign({}, target, { rot: rot, x: desired.x, y: desired.y });
+        var snapped = snapToLines(rm.roomId, rm.widthM, rm.depthM, cand, lenOf(target));
+        return placeWithoutOverlap(rm.roomId, rm.widthM, rm.depthM, rm.layout, snapped, lenOf);
+      }
+      // 角や十字の交点で直交方向へ動かそうとしたときの、90°回転した
+      // 置き方の候補を返す。回転を検討するのは次のどちらかのときだけ
+      // で、ラインの途中での誤回転を防ぐ：
+      // (a) 今いるラインから直交方向へ 0.25m 以上はみ出し、かつ交点
+      //     （直交レールとの交わり）の近くにいる
+      // (b) ラインの端の交点を、ラインに沿う方向へ 0.2m 以上
+      //     通り過ぎた（端で押し込んで曲がろうとしている）
+      function tryRotateDragCandidate(rm, target, desired, len) {
+        var W = rm.widthM, D = rm.depthM, edge = WALL_T / 2;
+        var nearJunction = false, turnPush = false;
+        if (target.rot === 0) {
+          // 横の壁が曲がれる縦ラインは、その部屋で実際に置ける縦ライン
+          // だけ（展示室1に右ライン、展示室3に左ラインはない）。
+          var vlines = rm.roomId === 1 ? [-edge, W / 2] : rm.roomId === 3 ? [W / 2, W + edge] : [-edge, W / 2, W + edge];
+          nearJunction = vlines.some(function (jx) { return Math.abs(desired.x - jx) <= len / 2 + 0.15; });
+          var isTop = Math.abs(target.y - TOP_Y) <= LINE_TOL;
+          var isBottom = Math.abs(target.y - (D + edge)) <= LINE_TOL;
+          var overRight = rm.roomId === 3 && (isTop || isBottom) ? ROOM3_TOP_OVERHANG : rm.roomId === 2 && isTop ? ROOM2_TOP_SIDE_ALLOWANCE : 0;
+          var overLeft = isTop && rm.roomId === 2 ? ROOM2_TOP_SIDE_ALLOWANCE : 0;
+          turnPush = Math.abs(desired.y - target.y) >= 0.25
+            || desired.x < -overLeft - 0.2 || desired.x > W + overRight + 0.2;
+        } else {
+          var hlines = [TOP_Y, crossYOf(rm), D + edge];
+          nearJunction = hlines.some(function (jy) { return Math.abs(desired.y - jy) <= len / 2 + 0.15; });
+          var spanEnd = rm.roomId === 2 && Math.abs(target.x - W / 2) <= LINE_TOL ? ROOM2_CROSS_RAIL_END : D;
+          turnPush = Math.abs(desired.x - target.x) >= 0.25
+            || desired.y < -0.2 || desired.y > spanEnd + 0.2;
+        }
+        if (!turnPush || !nearJunction) return null;
+        return tryPlaceDrag(rm, target, target.rot === 0 ? 90 : 0, desired);
+      }
       function onDragMove(e) {
         var drag = dragRef;
         if (!drag) return;
@@ -1656,10 +1709,25 @@
         var off = drag.offsets.get(drag.rid) || 0;
         var target = rm.layout.find(function (p) { return keyOf(p.t, p.n) === drag.key; });
         if (!target) return;
-        var snapped = snapToLines(drag.rid, rm.widthM, rm.depthM,
-          Object.assign({}, target, { x: loc.x - off - drag.dx, y: loc.y - drag.dy }),
-          lenOfRoom(drag.rid)(target));
-        var placed = placeWithoutOverlap(drag.rid, rm.widthM, rm.depthM, rm.layout, snapped, lenOfRoom(drag.rid));
+        var lenOf = lenOfRoom(drag.rid);
+        // 希望する中心位置（ポインタ位置 − つかんだ位置のずれ）
+        var desired = { x: loc.x - off - drag.dx, y: loc.y - drag.dy };
+        var placed = tryPlaceDrag(rm, target, target.rot, desired);
+        // 角・十字の交点で直交方向へ押し込んだら、90°回転して直交
+        // レールの上へそのまま移る。回転後の置き場所のほうが希望位置
+        // にはっきり近いときだけ回転させる（誤回転・ちらつき防止）。
+        var rotated = tryRotateDragCandidate(rm, target, desired, lenOf(target));
+        if (rotated) {
+          var dRot = Math.hypot(desired.x - rotated.x, desired.y - rotated.y);
+          var dCur = placed ? Math.hypot(desired.x - placed.x, desired.y - placed.y) : Infinity;
+          if (dRot + 0.05 < dCur) {
+            placed = rotated;
+            // 回転した瞬間に壁が飛ばないよう、つかみ位置のずれを
+            // 回転後の中心に合わせて付け直す。
+            drag.dx = loc.x - off - placed.x;
+            drag.dy = loc.y - placed.y;
+          }
+        }
         if (!placed) return;
         rm.layout = rm.layout.map(function (p) { return keyOf(p.t, p.n) === drag.key ? placed : p; });
         renderPlan();
