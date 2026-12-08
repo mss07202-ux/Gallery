@@ -65,43 +65,77 @@
       button { font-family: inherit; cursor: pointer; }
       button:disabled { cursor: not-allowed; opacity: 0.4; }
       input { font-family: inherit; }
-      main { max-width: 88rem; margin: 0 auto; padding: 0 1rem 3rem; }
+      html, body { overflow-x: clip; }
+      main { max-width: 100%; margin: 0 auto; padding: 0 0.5rem 2rem; }
+      @media (min-width: 1100px) { main { padding: 0 0.75rem 2rem; } }
       .intro { padding-top: 1.25rem; font-size: 0.875rem; line-height: 1.8; color: var(--dim); }
       .intro strong { color: var(--text); }
 
-      .room-tabs { margin-top: 1rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+      .top-controls {
+        margin-top: 0.5rem; display: flex; flex-wrap: wrap; align-items: center;
+        gap: 0.4rem 0.9rem;
+      }
+      .room-tabs { display: flex; flex-wrap: nowrap; gap: 0.35rem; flex: 0 0 auto; }
       .room-tab {
         border: 1px solid var(--border); background: var(--surface); color: var(--text);
-        border-radius: var(--radius); padding: 0.6rem 0.5rem; text-align: left;
+        border-radius: 999px; padding: 0.22rem 0.95rem; text-align: center; min-height: 1.9rem;
+        white-space: nowrap;
       }
-      .room-tab .rt-name { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; }
-      .room-tab .rt-cap { display: block; margin-top: 0.15rem; font-size: 0.75rem; color: var(--dim); }
+      .room-tab .rt-name { display: inline; font-family: var(--font-display); font-weight: 700; font-size: 0.88rem; line-height: 1.3; }
       .room-tab.active { border-color: var(--accent); background: var(--accent); color: var(--surface); }
-      .room-tab.active .rt-cap { color: var(--surface); opacity: 0.85; }
-      .size-note { margin-top: 0.75rem; font-size: 0.875rem; color: var(--dim); }
+      .view-seg-top { display: flex; align-items: center; gap: 0.5rem; flex: 1 1 auto; min-width: 0; }
+      .view-seg-top .seg-label { margin: 0; white-space: nowrap; font-size: 0.8rem; }
+      .view-seg-top .seg { flex-wrap: nowrap; gap: 0.3rem; }
+      .view-seg-top .seg button { padding: 0.22rem 0.7rem; font-size: 0.8rem; min-height: 1.9rem; white-space: nowrap; }
+      @media (max-width: 640px) {
+        .tray-grid { grid-template-columns: minmax(0, 1fr); }
+        .tray-row { flex-wrap: wrap; }
+        .top-controls { gap: 0.35rem 0.5rem; }
+        .room-tab { padding: 0.18rem 0.6rem; }
+        .room-tab .rt-name { font-size: 0.8rem; }
+        .view-seg-top { gap: 0.3rem; }
+        .view-seg-top .seg-label { display: none; }
+        .view-seg-top .seg button { padding: 0.18rem 0.45rem; font-size: 0.72rem; }
+      }
+      .size-note { margin-top: 0.4rem; font-size: 0.82rem; color: var(--dim); }
 
-      .layout { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 1.25rem; }
-      .plan-and-rules { display: flex; gap: 1.25rem; align-items: flex-start; }
+      .layout { margin-top: 0.5rem; display: flex; flex-direction: column; gap: 1rem; min-width: 0; max-width: 100%; }
+      .plan-and-rules { display: flex; gap: 0.75rem; align-items: flex-start; min-width: 0; max-width: 100%; }
       .plan-section { flex: 1 1 auto; min-width: 0; }
-      .rules-panel {
-        flex: 0 0 20rem; width: 20rem; max-width: 20rem;
+      /* 右列：配置ルール（図面のツラに合わせて少し下げ）＋配置の保存 */
+      .side-column {
+        flex: 0 0 19rem; width: 19rem; max-width: 19rem;
+        display: flex; flex-direction: column; gap: 1rem;
+        padding-top: 0;
+      }
+      .rules-panel, .save-panel {
         border: 1px solid var(--border); background: var(--surface);
         border-radius: var(--radius); padding: 0.85rem 0.9rem 1rem;
       }
-      .rules-panel h2 { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; margin: 0; }
-      .rules-panel .sub { margin-top: 0.4rem; font-size: 0.8125rem; line-height: 1.7; color: var(--dim); }
+      .save-panel h2 { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; margin: 0; }
+      .rules-toggle {
+        display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+        width: 100%; border: 0; background: transparent; color: var(--text);
+        font-family: var(--font-display); font-size: 1.125rem; font-weight: 700;
+        padding: 0; min-height: 2rem; text-align: left;
+      }
+      .rules-toggle .chev { font-size: 0.9rem; color: var(--dim); transition: transform 0.15s ease; }
+      .rules-panel.collapsed .rules-toggle .chev { transform: rotate(-90deg); }
+      .rules-panel.collapsed #rulesContent { display: none; }
       .rules-room-title { font-size: 0.875rem; font-weight: 700; margin: 1rem 0 0; }
       .rules-room-title:first-child { margin-top: 0.25rem; }
       .rules-list { margin-top: 0.5rem; }
+      .tray-section { margin-top: 1rem; }
+      .tray-section h2 { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; margin: 0; }
       @media (max-width: 920px) {
         .plan-and-rules { flex-direction: column; }
         .plan-section { width: 100%; }
-        .rules-panel { flex: none; width: 100%; max-width: none; }
+        .side-column { flex: none; width: 100%; max-width: none; padding-top: 0; }
       }
       .print-notes { display: none; }
       .below { display: flex; flex-direction: column; gap: 1.5rem; }
       .below h2 { font-family: var(--font-display); font-size: 1.125rem; font-weight: 700; margin: 0; }
-      .tray-grid { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.5rem; }
+      .tray-grid { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 0.4rem; }
 
       .seg-label { margin: 0 0 0.4rem; font-size: 0.875rem; color: var(--dim); }
       .seg { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -111,9 +145,85 @@
       }
       .seg button.active { border-color: var(--accent); background: var(--accent); color: var(--surface); }
 
-      .plan-wrap { border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); padding: 0.5rem; }
-      @media (min-width: 640px) { .plan-wrap { padding: 0.75rem; } }
+      .plan-wrap { position: relative; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); padding: 0.3rem; min-width: 0; max-width: 100%; overflow: hidden; }
+      @media (min-width: 640px) { .plan-wrap { padding: 0.4rem; } }
       svg.plan { display: block; width: 100%; user-select: none; -webkit-user-select: none; touch-action: none; }
+      /* 1室だけの編集では、図面が画面内に収まる高さにしてスクロールなしで壁を置けるようにする */
+      .plan-wrap.single-fit { display: flex; justify-content: center; }
+      .plan-wrap.single-fit svg.plan {
+        width: auto; max-width: 100%; height: 100%; margin: 0 auto;
+      }
+      /* ---- 1室編集（fit-single）：ページ全体を画面の高さに収め、
+         図面が残りの高さに合わせて縮み、未配置の壁までスクロール
+         なしで見えるようにする。2室・全室表示では通常の流れに戻る ---- */
+      body.fit-single main {
+        height: 100dvh; display: flex; flex-direction: column;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.75rem);
+      }
+      body.fit-single .top-controls { flex: 0 0 auto; margin-top: 0.4rem; }
+      body.fit-single .size-note { margin-top: 0.35rem; font-size: 0.8rem; line-height: 1.45; }
+      body.fit-single .layout { flex: 1 1 auto; min-height: 0; margin-top: 0.5rem; gap: 0; }
+      body.fit-single .plan-and-rules { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+      body.fit-single .plan-section { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+      body.fit-single #viewSeg { flex: 1 1 auto; display: flex; align-items: center; gap: 0.5rem; flex-wrap: nowrap; min-width: 0; }
+      body.fit-single #viewSeg .seg-label { margin: 0; white-space: nowrap; }
+      body.fit-single .plan-wrap { flex: 1 1 auto; min-height: 0; margin-top: 0 !important; }
+      body.fit-single .plan-section .btn-row { flex: 0 0 auto; margin-top: 0.45rem !important; }
+      body.fit-single .stats { flex: 0 0 auto; margin-top: 0.4rem; font-size: 0.8rem; }
+      body.fit-single .legend { flex: 0 0 auto; margin-top: 0.2rem; }
+      body.fit-single #selectedBar:empty { display: none; }
+      body.fit-single .selected-bar { padding: 0.4rem 0.6rem; }
+      body.fit-single .notice { flex: 0 0 auto; }
+      body.fit-single .notice:empty { display: none; }
+      /* 未配置の壁は図面の下に細い帯として並べ、「＋ 置く」まで見せる */
+      body.fit-single .tray-section {
+        flex: 0 0 auto; margin-top: 0.55rem; display: flex; align-items: flex-start; gap: 0.75rem;
+      }
+      body.fit-single .tray-section h2 { font-size: 0.95rem; white-space: nowrap; padding-top: 0.45rem; }
+      body.fit-single .tray-grid { flex: 1 1 auto; min-width: 0; margin-top: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+      body.fit-single .tray-grid > li { flex: 1 1 11rem; min-width: 0; }
+      body.fit-single .tray-row { padding: 0.3rem 0.45rem; flex-wrap: nowrap; }
+      body.fit-single .tray-row .btn { padding: 0.25rem 0.85rem; white-space: nowrap; }
+      /* 右列は列の中でだけスクロールさせ、ページ自体は動かさない。
+         ツラ合わせの下げ量は、1行に収めた表示切替の高さに合わせる */
+      body.fit-single .side-column { height: 100%; min-height: 0; overflow-y: auto; padding-top: 0; }
+      @media (max-width: 920px) {
+        body.fit-single .plan-and-rules { flex-direction: column; gap: 0.6rem; }
+        body.fit-single .plan-section { flex: 1 1 auto; height: auto; width: 100%; }
+        body.fit-single .side-column {
+          flex: 0 1 auto; width: 100%; max-width: none; height: auto; max-height: 26dvh; padding-top: 0;
+        }
+      }
+      @media (max-width: 640px) {
+        /* スマホでは各帯を1行・細身にして、図面の高さを確保する */
+        body.fit-single .size-note { font-size: 0.72rem; line-height: 1.4; }
+        body.fit-single #viewSeg { flex-wrap: nowrap; gap: 0.35rem; }
+        body.fit-single #viewSeg .seg-label { display: none; }
+        body.fit-single #viewSeg .seg { flex-wrap: nowrap; gap: 0.25rem; }
+        body.fit-single #viewSeg .seg button { font-size: 0.7rem; padding: 0.18rem 0.42rem; white-space: nowrap; min-height: 1.9rem; }
+        body.fit-single .plan-wrap { min-height: 30dvh; padding: 0.35rem; }
+        body.fit-single .plan-section .btn-row { margin-top: 0.35rem !important; gap: 0.4rem; }
+        body.fit-single .plan-section .btn-row .btn { padding: 0.22rem 0.8rem; font-size: 0.8rem; min-height: 1.9rem; }
+        body.fit-single .stats { margin-top: 0.3rem; font-size: 0.72rem; gap: 0.1rem 0.6rem; }
+        body.fit-single .legend { margin-top: 0.15rem; gap: 0.15rem 0.5rem; }
+        body.fit-single .legend .lg-label { display: none; }
+        body.fit-single .legend .lg-item { font-size: 0.68rem; gap: 0.25rem; }
+        body.fit-single .legend .swatch { width: 1rem; height: 0.6rem; }
+        body.fit-single .tray-section { flex-direction: column; gap: 0.25rem; margin-top: 0.4rem; }
+        body.fit-single .tray-section h2 { font-size: 0.85rem; padding-top: 0; }
+        body.fit-single .tray-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; width: 100%; }
+        body.fit-single .tray-grid > li { flex: none; min-width: 0; }
+        body.fit-single .tray-row { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0.3rem; padding: 0.35rem 0.4rem; }
+        body.fit-single .tray-main { gap: 0.35rem; }
+        body.fit-single .tray-main .swatch.big { width: 1.1rem; height: 0.7rem; }
+        body.fit-single .tray-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+        body.fit-single .tray-name { font-size: 0.74rem; font-weight: 500; }
+        body.fit-single .tray-meta { display: none; }
+        body.fit-single .tray-left { margin-left: 0; font-size: 0.7rem; }
+        body.fit-single .tray-row .acts { margin-left: 0; display: block; }
+        body.fit-single .tray-row .btn { width: 100%; padding: 0.2rem 0.4rem; font-size: 0.78rem; min-height: 1.9rem; }
+        body.fit-single .side-column { max-height: 24dvh; }
+      }
       .panel-g { cursor: grab; touch-action: none; }
 
       .stats { margin-top: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-size: 0.875rem; }
@@ -122,12 +232,19 @@
       .legend .lg-label { font-size: 0.75rem; color: var(--dim); }
       .legend .lg-item { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; }
       .swatch { display: inline-block; height: 0.75rem; width: 1.5rem; border-radius: 3px; flex-shrink: 0; }
-      .swatch.big { height: 0.875rem; width: 1.75rem; }
 
+
+      #selectedBar {
+        position: absolute; left: 0.5rem; right: 0.5rem; bottom: 0.5rem;
+        z-index: 5; pointer-events: none;
+      }
+      #selectedBar:empty { display: none; }
       .selected-bar {
-        margin-top: 0.75rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+        pointer-events: auto;
+        display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
         border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius);
-        padding: 0.6rem 0.75rem; font-size: 0.875rem;
+        padding: 0.55rem 0.75rem; font-size: 0.85rem;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
       }
       .selected-bar .acts { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.5rem; }
       .flag { font-weight: 500; color: var(--accent2); }
@@ -160,7 +277,15 @@
       .rule-label { font-weight: 500; font-size: 0.875rem; }
       .rule-detail { margin-top: 0.25rem; font-size: 0.875rem; line-height: 1.7; color: var(--dim); }
 
-      .tray-row, .saved-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+      .tray-main { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; min-width: 0; }
+      .tray-left { margin-left: 0.35rem; font-size: 0.75rem; color: var(--dim); white-space: nowrap; }
+      .tray-name { min-width: 0; overflow-wrap: anywhere; }
+      .tray-main { flex-wrap: wrap; }
+      .tray-row, .saved-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.4rem; }
+      .tray-row { padding: 0.35rem 0.5rem; }
+      .saved-row { flex-wrap: wrap; }
+      .tray-row .btn { padding: 0.25rem 0.8rem; font-size: 0.8rem; white-space: nowrap; }
+      .swatch.big { height: 0.7rem; width: 1.3rem; }
       .tray-row .acts, .saved-row .acts { margin-left: auto; display: flex; gap: 0.5rem; }
       .saved-name { display: block; font-size: 0.875rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 12rem; }
       .saved-meta { display: block; font-size: 0.75rem; color: var(--dim); }
@@ -201,7 +326,14 @@
         }
         svg.plan { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
         /* 操作用のボタン類は紙に出さない */
-        .room-tabs, #viewSeg, .btn-row, .below, button, .file-input, #selectedBar, .notice { display: none !important; }
+        .room-tabs, #viewSeg, .btn-row, .save-panel, .tray-section, button, .file-input, #selectedBar, .notice { display: none !important; }
+        .side-column { padding-top: 0 !important; }
+        .plan-wrap.single-fit svg.plan { height: auto !important; width: 100% !important; }
+        /* 1室フィット表示でも印刷は通常レイアウト（高さ固定を解除） */
+        body.fit-single main { height: auto !important; display: block !important; }
+        body.fit-single .layout, body.fit-single .plan-and-rules, body.fit-single .plan-section { height: auto !important; min-height: 0 !important; }
+        body.fit-single .plan-wrap { display: block !important; }
+        body.fit-single .side-column { height: auto !important; max-height: none !important; overflow: visible !important; }
         .layout { gap: 0.75rem !important; }
         .plan-and-rules { gap: 0.75rem !important; }
         .rules-panel { border-color: #888888 !important; break-inside: avoid; }
@@ -220,45 +352,43 @@
   </head>
   <body>
     <main>
-      <div class="room-tabs" id="roomTabs" role="group" aria-label="展示室の切り替え"></div>
+      <div class="top-controls">
+        <div class="room-tabs" id="roomTabs" role="group" aria-label="展示室の切り替え"></div>
+        <div id="viewSeg" class="view-seg-top"></div>
+      </div>
       <p class="size-note" id="sizeNote"></p>
 
       <div class="layout">
         <div class="plan-and-rules">
         <section aria-label="平面図" class="plan-section">
-          <div id="viewSeg"></div>
-          <div class="plan-wrap" style="margin-top:0.75rem">
+          <div class="plan-wrap" id="planWrap">
             <svg id="plan" class="plan" role="application" aria-label="平面図。壁パネルをドラッグで移動できます"></svg>
+            <div id="selectedBar"></div>
           </div>
-          <div class="stats" id="stats"></div>
-          <div class="legend" id="legend" aria-label="壁の色の凡例"></div>
-          <div id="selectedBar"></div>
           <div class="btn-row" style="margin-top:0.75rem">
             <button type="button" class="btn primary" id="applyBasicBtn">基本配置に戻す</button>
             <button type="button" class="btn" id="clearAllBtn">すべて外す</button>
           </div>
+          <div class="stats" id="stats"></div>
+          <div class="legend" id="legend" aria-label="壁の色の凡例"></div>
           <p class="notice" id="notice" role="status" style="margin:0.5rem 0 0"></p>
-        </section>
-
-        <aside class="rules-panel" aria-label="配置ルールの確認">
-          <h2>配置ルールの確認</h2>
-          <p class="sub">表示中の展示室について、各ルールに合っているかをその場で判定します。壁を動かすと自動で更新されます。</p>
-          <div id="rulesList"></div>
-        </aside>
-        </div>
-
-        <section class="print-notes" aria-hidden="true">
-          <h2>メモ（手書き用）</h2>
-          <div class="print-note-lines"><div></div><div></div><div></div><div></div><div></div><div></div></div>
-        </section>
-
-        <div class="below">
-          <section aria-label="未配置の壁">
+          <section class="tray-section" aria-label="未配置の壁">
             <h2>未配置の壁</h2>
             <ul class="tray-grid" id="trayList"></ul>
           </section>
+        </section>
 
-          <section aria-label="配置の保存">
+        <div class="side-column">
+          <aside class="rules-panel" id="rulesPanel" aria-label="配置ルールの確認">
+            <button type="button" class="rules-toggle" id="rulesToggle" aria-expanded="true" aria-controls="rulesContent">
+              <span>配置ルールの確認</span><span class="chev" aria-hidden="true">▾</span>
+            </button>
+            <div id="rulesContent">
+              <div id="rulesList"></div>
+            </div>
+          </aside>
+
+          <section class="save-panel" aria-label="配置の保存">
             <h2>配置の保存</h2>
             <div class="save-row">
               <input id="layoutName" class="text-input" type="text" placeholder="例：春の企画展 案A" aria-label="保存する配置の名前" />
@@ -273,6 +403,12 @@
             </div>
           </section>
         </div>
+        </div>
+
+        <section class="print-notes" aria-hidden="true">
+          <h2>メモ（手書き用）</h2>
+          <div class="print-note-lines"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+        </section>
       </div>
     </main>
     <script>
@@ -1073,7 +1209,7 @@
           b.type = "button";
           b.className = "room-tab" + (id === roomId ? " active" : "");
           b.setAttribute("aria-pressed", id === roomId ? "true" : "false");
-          b.innerHTML = '<span class="rt-name">' + esc(m.name) + '</span><span class="rt-cap">' + esc(m.caption) + "</span>";
+          b.innerHTML = '<span class="rt-name">' + esc(m.name) + "</span>";
           b.addEventListener("click", function () {
             roomId = id;
             selected = null;
@@ -1087,6 +1223,9 @@
       }
 
       function renderSegs() {
+        var wrap = $("planWrap");
+        if (wrap) wrap.classList.toggle("single-fit", viewMode === "single");
+        document.body.classList.toggle("fit-single", viewMode === "single");
         makeSeg($("viewSeg"), "表示する空間", [
           { value: "single", label: "展示室ごと" },
           { value: "12", label: "展示室1＋2" },
@@ -1096,6 +1235,8 @@
       }
 
       function renderPlan() {
+        var wrapEl = $("planWrap");
+        if (wrapEl) wrapEl.classList.toggle("single-fit", viewMode === "single");
         var svg = $("plan");
         var ids = viewRoomIds();
         var viewRooms = ids.map(roomById).filter(Boolean);
@@ -1108,7 +1249,7 @@
         });
         var viewW = viewRooms.reduce(function (s, r) { return s + r.widthM; }, 0) + ROOM_GAP * Math.max(0, viewRooms.length - 1);
         var viewD = Math.max.apply(null, [1].concat(viewRooms.map(function (r) { return r.depthM; })));
-        var PAD = 1.7;
+        var PAD = viewMode === "single" ? 1.05 : 0.62;
         svg.setAttribute("viewBox", (-PAD) + " " + (-PAD) + " " + (viewW + PAD * 2) + " " + (viewD + PAD * 2));
         var sp = selParts();
         var selRoomId = sp ? sp[0] : null;
@@ -1139,10 +1280,10 @@
           }
           html += '<line x1="0" y1="' + vrCrossY + '" x2="' + vr.widthM + '" y2="' + vrCrossY + '" style="stroke:var(--dim)" stroke-width="0.03" stroke-dasharray="0.22 0.14" opacity="0.45"></line>';
           html += '<rect x="0" y="0" width="' + vr.widthM + '" height="' + vr.depthM + '" fill="none" style="stroke:var(--border)" stroke-width="0.03"></rect>';
-          html += '<line x1="0" y1="-0.45" x2="' + vr.widthM + '" y2="-0.45" style="stroke:var(--dim)" stroke-width="0.035"></line>';
-          html += '<line x1="0" y1="-0.6" x2="0" y2="-0.3" style="stroke:var(--dim)" stroke-width="0.035"></line>';
-          html += '<line x1="' + vr.widthM + '" y1="-0.6" x2="' + vr.widthM + '" y2="-0.3" style="stroke:var(--dim)" stroke-width="0.035"></line>';
-          html += '<text x="' + vr.widthM / 2 + '" y="-0.7" text-anchor="middle" font-size="0.52" style="fill:var(--dim)">' + fmt(vr.widthM) + " m</text>";
+          html += '<line x1="0" y1="-0.26" x2="' + vr.widthM + '" y2="-0.26" style="stroke:var(--dim)" stroke-width="0.035"></line>';
+          html += '<line x1="0" y1="-0.4" x2="0" y2="-0.12" style="stroke:var(--dim)" stroke-width="0.035"></line>';
+          html += '<line x1="' + vr.widthM + '" y1="-0.4" x2="' + vr.widthM + '" y2="-0.12" style="stroke:var(--dim)" stroke-width="0.035"></line>';
+          html += '<text x="' + vr.widthM / 2 + '" y="-0.42" text-anchor="middle" font-size="0.5" style="fill:var(--dim)">' + fmt(vr.widthM) + " m</text>";
           if (viewMode !== "single") {
             html += '<text x="0.25" y="0.85" font-size="0.55" style="fill:var(--dim)">' + esc(ROOM_META[vr.roomId].name) + "</text>";
           }
@@ -1189,10 +1330,10 @@
           });
           html += "</g>";
         });
-        html += '<line x1="-0.45" y1="0" x2="-0.45" y2="' + viewD + '" style="stroke:var(--dim)" stroke-width="0.035"></line>';
-        html += '<line x1="-0.6" y1="0" x2="-0.3" y2="0" style="stroke:var(--dim)" stroke-width="0.035"></line>';
-        html += '<line x1="-0.6" y1="' + viewD + '" x2="-0.3" y2="' + viewD + '" style="stroke:var(--dim)" stroke-width="0.035"></line>';
-        html += '<text x="-0.75" y="' + viewD / 2 + '" text-anchor="middle" font-size="0.52" style="fill:var(--dim)" transform="rotate(-90 -0.75 ' + viewD / 2 + ')">' + fmt(viewD) + " m</text>";
+        html += '<line x1="-0.26" y1="0" x2="-0.26" y2="' + viewD + '" style="stroke:var(--dim)" stroke-width="0.035"></line>';
+        html += '<line x1="-0.4" y1="0" x2="-0.12" y2="0" style="stroke:var(--dim)" stroke-width="0.035"></line>';
+        html += '<line x1="-0.4" y1="' + viewD + '" x2="-0.12" y2="' + viewD + '" style="stroke:var(--dim)" stroke-width="0.035"></line>';
+        html += '<text x="-0.48" y="' + viewD / 2 + '" text-anchor="middle" font-size="0.5" style="fill:var(--dim)" transform="rotate(-90 -0.48 ' + viewD / 2 + ')">' + fmt(viewD) + " m</text>";
         var viewPlaced = viewRooms.reduce(function (s, r) { return s + r.layout.length; }, 0);
         if (viewPlaced === 0) {
           html += '<text x="' + viewW / 2 + '" y="' + (viewD / 2 - 0.35) + '" text-anchor="middle" font-size="0.5" style="fill:var(--dim)">壁はまだ置かれていません</text>';
@@ -1273,7 +1414,7 @@
         if (!info) { el.innerHTML = ""; return; }
         var panel = info.panel, type = info.type;
         var txt = (ROOM_META[info.room.roomId].name) + "の" + typeLabel(type)
-          + "（全長 " + (type.mainMm + type.doorMm) + "mm）の " + (panel.n + 1)
+          + "の " + (panel.n + 1)
           + " 枚目　中心：左から " + fmt(panel.x) + " m ／ 上から " + fmt(panel.y) + " m";
         var html = '<div class="selected-bar"><span>' + esc(txt);
         if (panel.folded) html += '<span class="flag">　扉を畳んだ状態（' + type.mainMm + "mmとして使用中）</span>";
@@ -1309,7 +1450,7 @@
             var left = t.count - placed;
             var li = document.createElement("li");
             li.className = "card tray-row";
-            li.innerHTML = '<span style="display:inline-flex;align-items:center;gap:0.5rem;font-size:0.875rem"><span class="swatch big" style="background-color:' + panelColor(t) + '"></span><span>' + esc(typeLabel(t)) + '<span style="margin-left:0.5rem;font-size:0.75rem;color:var(--dim)">全長 ' + (t.mainMm + t.doorMm) + "mm ・ 残り " + left + " 枚</span></span></span>";
+            li.innerHTML = '<span class="tray-main"><span class="swatch big" style="background-color:' + panelColor(t) + '"></span><span class="tray-name">' + esc(typeLabel(t)) + '</span><span class="tray-left">残り ' + left + " 枚</span></span>";
             var b = document.createElement("button");
             b.type = "button";
             b.className = "btn outline-accent";
@@ -1567,8 +1708,8 @@
           clone.setAttribute("width", String(Wpx));
           clone.setAttribute("height", String(Hpx));
           var title = document.createElementNS("http://www.w3.org/2000/svg", "text");
-          title.setAttribute("x", "-1.55");
-          title.setAttribute("y", "-1.18");
+          title.setAttribute("x", "-0.5");
+          title.setAttribute("y", "-0.35");
           title.setAttribute("font-size", "0.58");
           title.setAttribute("font-family", "sans-serif");
           title.setAttribute("style", "fill:var(--text)");
@@ -1712,6 +1853,14 @@
       // ------------------------------------------------------------------
       function init() {
         initState();
+        var rulesToggle = $("rulesToggle");
+        if (rulesToggle) {
+          rulesToggle.addEventListener("click", function () {
+            var panel = $("rulesPanel");
+            var collapsed = panel.classList.toggle("collapsed");
+            rulesToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+          });
+        }
         var svg = $("plan");
         svg.addEventListener("pointermove", onDragMove);
         svg.addEventListener("pointerup", endDrag);
