@@ -152,21 +152,23 @@
       .plan-wrap { position: relative; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); padding: 0.3rem; min-width: 0; max-width: 100%; overflow: hidden; }
       @media (min-width: 640px) { .plan-wrap { padding: 0.4rem; } }
       svg.plan { display: block; width: 100%; user-select: none; -webkit-user-select: none; touch-action: none; }
-      /* 1室だけの編集では、図面が画面内に収まる高さにしてスクロールなしで壁を置けるようにする */
-      .plan-wrap.single-fit { display: flex; justify-content: center; }
-      .plan-wrap.single-fit svg.plan {
-        width: auto; max-width: 100%; height: 100%; margin: 0 auto;
+      /* すべての表示モードで、図面全体（寸法表示も含む）が枠の中に
+         横スクロールなしで全部収まるようにする。枠の大きさは固定で、
+         図面側の縮尺だけを表示モードごとに変える：SVGを枠いっぱいに
+         広げ、preserveAspectRatio="xMidYMid meet" で縦横比を保ったまま
+         枠内に収まる最大の大きさで中央に表示する。単室は従来どおり
+         高さいっぱいの大きさになり、複合表示（1＋2／2＋3／全室）は
+         幅に合わせて自動で縮小され、全体が常に見える */
+      .plan-wrap.single-fit, .plan-wrap.multi-fit { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+      .plan-wrap.single-fit svg.plan, .plan-wrap.multi-fit svg.plan {
+        width: 100%; height: 100%; max-width: 100%; max-height: 100%; flex: 1 1 auto; margin: 0 auto;
+        min-width: 0; min-height: 0;
       }
-      /* 複合表示：1室と同じ高さ（＝同じ大きさ）のまま横に広げ、
-         はみ出した分は図面の中だけ横スクロールで見る */
-      .plan-wrap.multi-fit { display: flex; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; }
-      .plan-wrap.multi-fit svg.plan { width: auto; max-width: none; height: 100%; flex: 0 0 auto; }
       /* ---- フィット表示（fit-single）：ページ全体を画面の高さに収め、
-         図面の高さは残りの高さで決まる。表示モードによらず図面の高さは
-         同じなので、1室あたりの見た目の大きさはそろう。2室・全室表示
-         では図面が横に広がり、図面の中だけ横スクロールになる
-         （拡大・縮小はしない）。未配置の壁までスクロールなしで
-         見えるようにする ---- */
+         図面の枠の高さは残りの高さで決まる。枠の大きさは表示モードや
+         展示室の切り替えによらず固定で、その枠の中に収まるバランスに
+         図面側の縮尺をモードごとに調整する（横スクロールはしない）。
+         未配置の壁までスクロールなしで見えるようにする ---- */
       body.fit-single main {
         height: 100dvh; display: flex; flex-direction: column;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.75rem);
@@ -184,8 +186,17 @@
       body.fit-single #viewSeg .seg-label { margin: 0; white-space: nowrap; }
       body.fit-single .plan-wrap { flex: 1 1 auto; min-height: 0; margin-top: 0 !important; }
       body.fit-single .under-plan { flex: 0 0 auto; margin-top: 0.45rem; }
-      body.fit-single .notice { flex: 0 0 auto; }
-      body.fit-single .notice:empty { display: none; }
+      /* 警告表示用の領域は、警告の有無にかかわらず固定の高さで常時
+         確保する。空のときも潰さないので、警告が出たり消えたりしても
+         図面の表示領域と大きさは一切変わらない。確保する高さは、
+         警告文が出ているとき（1行分）と同じにする。その分も含めて
+         図面が枠に収まるよう、plan-wrap は残りの高さで決まる。
+         警告文が折り返して2行になる幅では2行分を確保する
+         （横並びレイアウトで列が狭くなる帯と、スマホ幅の帯） */
+      body.fit-single .notice { flex: 0 0 auto; height: 1.7em; }
+      @media (max-width: 980px) and (min-width: 921px), (max-width: 650px) {
+        body.fit-single .notice { height: 3.4em; }
+      }
       /* 未配置の壁は図面の下の帯いっぱいに横に並べ、「＋ 置く」まで見せる。
          部屋ごとに壁の種類の数が違っても帯は必ず1行に収め、帯の高さが
          変わって図面の表示領域が動かないようにする */
@@ -270,7 +281,10 @@
       .side .sub { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.7; color: var(--dim); }
       .stack { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 1rem; }
       .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-      .notice { font-size: 0.875rem; line-height: 1.7; color: var(--accent2); }
+      /* 警告が無いときも1行分の高さを確保し、警告の有無で周りの
+         レイアウトが動かないようにする（フィット表示では上の
+         body.fit-single .notice が固定高さを上書きする） */
+      .notice { font-size: 0.875rem; line-height: 1.7; color: var(--accent2); min-height: 1.7em; }
       .error { margin-top: 0.4rem; font-size: 0.875rem; color: var(--accent2); }
 
       .card {
@@ -338,7 +352,7 @@
         body.fit-single .size-note { height: auto !important; overflow: visible !important; }
         .side-column { padding-top: 0 !important; }
         .plan-wrap.single-fit svg.plan, .plan-wrap.multi-fit svg.plan { height: auto !important; width: 100% !important; }
-        .plan-wrap.multi-fit { display: block !important; overflow: visible !important; }
+        .plan-wrap.single-fit, .plan-wrap.multi-fit { display: block !important; overflow: visible !important; }
         /* 1室フィット表示でも印刷は通常レイアウト（高さ固定を解除） */
         body.fit-single main { height: auto !important; display: block !important; }
         body.fit-single .layout, body.fit-single .plan-and-rules, body.fit-single .plan-section { height: auto !important; min-height: 0 !important; }
@@ -1239,8 +1253,9 @@
           wrap.classList.toggle("single-fit", viewMode === "single");
           wrap.classList.toggle("multi-fit", viewMode !== "single");
         }
-        // 図面の高さ（＝1室あたりの見た目の大きさ）は表示モードに
-        // よらずそろえる。部屋が増えたら図面は横に広がるだけ。
+        // 図面の枠の大きさは表示モードによらず固定。部屋が増えたら
+        // 枠の中で図面の縮尺だけが変わり、全体が横スクロールなしで
+        // 全部見える（CSSの meet フィットで実現）。
         document.body.classList.add("fit-single");
       }
 
@@ -1270,6 +1285,8 @@
         var viewD = Math.max.apply(null, [1].concat(viewRooms.map(function (r) { return r.depthM; })));
         var PAD = 1.05;
         svg.setAttribute("viewBox", (-PAD) + " " + (-PAD) + " " + (viewW + PAD * 2) + " " + (viewD + PAD * 2));
+        // 寸法表示も含む図面全体が、歪みなく枠の中に全部収まるようにする
+        svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
         var sp = selParts();
         var selRoomId = sp ? sp[0] : null;
         var selKey = sp ? keyOf(sp[1], sp[2]) : null;
@@ -1696,14 +1713,30 @@
           var clone = svgEl.cloneNode(true);
           clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
           var vb = svgEl.viewBox.baseVal;
+          // PDFの見出し文字（「全室 平面図」）は、図面より文字2個分ほど
+          // 上に離して出す（2026-12-08指示）。持ち上げた分だけPDF用
+          // クローンの表示範囲を上へ広げ、文字が切れないようにする。
+          // 図面そのものや寸法・部屋名などの位置は変えない。
+          var TITLE_FONT = 0.58;
+          var TITLE_LIFT = TITLE_FONT * 2;
+          clone.setAttribute("viewBox", vb.x + " " + (vb.y - TITLE_LIFT) + " " + vb.width + " " + (vb.height + TITLE_LIFT));
           var Wpx = 2600;
-          var Hpx = Math.max(1, Math.round(Wpx * vb.height / vb.width));
+          var Hpx = Math.max(1, Math.round(Wpx * (vb.height + TITLE_LIFT) / vb.width));
           clone.setAttribute("width", String(Wpx));
           clone.setAttribute("height", String(Hpx));
           var title = document.createElementNS("http://www.w3.org/2000/svg", "text");
           title.setAttribute("x", "-0.5");
-          title.setAttribute("y", "-0.35");
-          title.setAttribute("font-size", "0.58");
+          // 見出しだけを、さらに文字2個分（TITLE_FONT×2）ページ上端側へ
+          // 上げる。viewBox・画像寸法・図面の位置と大きさは前回のまま
+          // 変えない（キャンバスは縦に伸ばさない）。ただし現在の位置
+          // から2個分上げるとキャンバスの上端を超えて文字が切れる
+          // ため、上余白だけを詰め、上端にほぼ接する位置（ベースライン
+          // ＝上端＋フォントサイズ）を上限として収める。
+          var canvasTop = vb.y - TITLE_LIFT;
+          var desiredTitleY = -0.35 - TITLE_LIFT - TITLE_FONT * 2;
+          var highestTitleY = canvasTop + TITLE_FONT;
+          title.setAttribute("y", String(Math.max(desiredTitleY, highestTitleY)));
+          title.setAttribute("font-size", String(TITLE_FONT));
           title.setAttribute("font-family", "sans-serif");
           title.setAttribute("style", "fill:var(--text)");
           title.textContent = titleText;
