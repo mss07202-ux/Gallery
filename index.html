@@ -328,6 +328,75 @@
       .dashed { border-style: dashed; }
       .file-input { display: none; }
 
+      /* 「＋置く」ボタン内の残数表示と、スマホ専用の書き出しパネルは
+         PC表示では出さない（スマホ用メディアクエリの中でだけ表示する） */
+      .btn-left-count { display: none; }
+      .mobile-export-panel { display: none; }
+
+      /* ================================================================
+         スマホ表示（狭い画面幅）専用のUI（2026-12-08指示）
+         ・表示は展示室ごとの1室表示のみ（「表示する空間」の切替は出さない）
+         ・ページ全体を縦スクロールにし、右列の内部スクロールはやめる
+         ・並び順：図面 → 未配置の壁 → 基本配置に戻す → 配置の保存
+           （見出しなし）→ 配置ルールの確認 → PDF → JPEG
+         ・「未配置の壁」の見出しは出さず、残数は「＋置く」ボタンの中に
+           入れて、壁ごとの表示をコンパクトにする
+         ・「JSONファイルから読み込む」は出さない
+         PC表示（921px以上）は従来のまま一切変えない。
+         ================================================================ */
+      @media (max-width: 920px) {
+        /* ページ全体を通常の縦スクロールに戻す（フィット表示を解除） */
+        body.fit-single main { height: auto; display: block; padding-bottom: max(env(safe-area-inset-bottom, 0px), 1.5rem); }
+        body.fit-single .size-note { height: auto; overflow: visible; }
+        body.fit-single .layout { flex: none; min-height: 0; }
+        body.fit-single .plan-and-rules { flex: none; min-height: 0; flex-direction: column; align-items: stretch; gap: 0.75rem; }
+        body.fit-single .plan-section { height: auto; min-height: 0; }
+        /* 「表示する空間」の切替はスマホでは出さない（常に1室表示） */
+        #viewSeg, body.fit-single #viewSeg { display: none !important; }
+        /* 図面は画面幅いっぱい・適度な高さで見せる */
+        body.fit-single .plan-wrap { flex: none; height: 54dvh; min-height: 300px; margin-top: 0.25rem !important; }
+        body.fit-single .notice { height: auto; min-height: 1.7em; }
+        /* 右列は内部スクロールさせず、ページの流れに縦並びで出す。
+           並び順は order で指定する：基本配置 → 保存 → 選択中の壁の操作
+           → 配置ルール → 書き出し（PDF／JPEG） */
+        body.fit-single .side-column {
+          height: auto; max-height: none; overflow: visible;
+          flex: none; width: 100%; max-width: none; gap: 0.75rem;
+        }
+        .basic-panel { order: 1; }
+        .save-panel { order: 2; }
+        .sel-panel { order: 3; }
+        .rules-panel { order: 4; }
+        .mobile-export-panel { order: 5; }
+        /* 配置の保存：見出しと、PC用の書き出し行（PDF／JSON）は出さない。
+           名前入力・保存ボタン・保存済み一覧は残す */
+        .save-panel h2 { display: none; }
+        .save-panel .btn-row { display: none; }
+        /* スマホ専用の書き出しパネル：PDFの下にJPEGを置く */
+        .mobile-export-panel {
+          display: flex; flex-direction: column; gap: 0.5rem;
+          border: 1px solid var(--border); background: var(--surface);
+          border-radius: var(--radius); padding: 0.85rem 0.9rem;
+        }
+        .mobile-export-panel .btn { width: 100%; }
+        /* 未配置の壁：見出しは出さず、1行の細いカードにコンパクト化。
+           残数は別の場所に出さず「＋置く」ボタンの中に入れる */
+        body.fit-single .tray-section { flex-direction: column; gap: 0.35rem; }
+        body.fit-single .tray-section h2 { display: none; }
+        body.fit-single .tray-grid { display: flex; flex-direction: column; gap: 0.35rem; width: 100%; margin-top: 0; }
+        body.fit-single .tray-grid > li { flex: none; min-width: 0; }
+        body.fit-single .tray-row {
+          flex-direction: row; align-items: center; flex-wrap: nowrap;
+          gap: 0.4rem; padding: 0.3rem 0.5rem;
+        }
+        body.fit-single .tray-main { flex-wrap: nowrap; gap: 0.35rem; }
+        body.fit-single .tray-name { font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        body.fit-single .tray-left { display: none; }
+        body.fit-single .tray-row .acts { margin-left: auto; display: block; }
+        body.fit-single .tray-row .btn { width: auto; padding: 0.25rem 0.7rem; font-size: 0.8rem; min-height: 2rem; white-space: nowrap; }
+        .btn-left-count { display: inline; }
+      }
+
       /* ---- 印刷時だけ白地にする（手書きで書き足せるように） ---- */
       @page { margin: 10mm; }
       @media print {
@@ -348,7 +417,7 @@
         }
         svg.plan { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
         /* 操作用のボタン類は紙に出さない */
-        .room-tabs, #viewSeg, .btn-row, .save-panel, .tray-section, button, .file-input, #selectedActions, .basic-panel, .notice { display: none !important; }
+        .room-tabs, #viewSeg, .btn-row, .save-panel, .tray-section, button, .file-input, #selectedActions, .basic-panel, .notice, .mobile-export-panel { display: none !important; }
         body.fit-single .size-note { height: auto !important; overflow: visible !important; }
         .side-column { padding-top: 0 !important; }
         .plan-wrap.single-fit svg.plan, .plan-wrap.multi-fit svg.plan { height: auto !important; width: 100% !important; }
@@ -416,7 +485,7 @@
             <p class="error" id="nameError" style="display:none"></p>
             <ul class="plain" id="savedList"></ul>
             <div class="btn-row" style="margin-top:0.75rem">
-              <button type="button" class="btn outline-accent" id="exportBtn">PDFで書き出す（全室・A4 1枚）</button>
+              <button type="button" class="btn outline-accent" id="exportBtn">PDFで書き出す（全室・A4横1枚に）</button>
               <button type="button" class="btn" id="importBtn">JSONファイルから読み込む</button>
               <input type="file" id="importFile" class="file-input" accept="application/json,.json" aria-label="書き出したファイルを読み込む" />
             </div>
@@ -426,6 +495,13 @@
 
           <div class="basic-panel">
             <button type="button" class="btn primary" id="applyBasicBtn">基本配置に戻す</button>
+          </div>
+
+          <!-- スマホ表示のときだけ出る書き出しパネル（配置ルールの下）。
+               PCでは表示しない（CSSで制御）。 -->
+          <div class="mobile-export-panel">
+            <button type="button" class="btn outline-accent" id="exportBtnMobile">PDFで書き出す（全室・A4横1枚に）</button>
+            <button type="button" class="btn outline-accent" id="exportJpegBtn">JPEGで書き出す（全室）</button>
           </div>
         </div>
         </div>
@@ -1168,6 +1244,11 @@
       var syncedCfgRoom = null;
 
       function $(id) { return document.getElementById(id); }
+      // スマホ表示（狭い画面幅）かどうか。スマホでは「表示する空間」の
+      // 切替を出さず、常に展示室ごとの1室表示にする（2026-12-08指示）。
+      function isMobileView() {
+        return window.matchMedia("(max-width: 920px)").matches;
+      }
       function esc(s) {
         return String(s).replace(/[&<>"']/g, function (ch) {
           return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
@@ -1464,7 +1545,10 @@
             var b = document.createElement("button");
             b.type = "button";
             b.className = "btn outline-accent";
-            b.textContent = "＋ 置く";
+            // 残数はスマホではボタンの中に入れて表示する（PCでは
+            // .btn-left-count を CSS で隠し、従来どおり横の「残りN枚」
+            // だけが見える）。
+            b.innerHTML = "＋ 置く" + '<span class="btn-left-count">（残り ' + left + " 枚）</span>";
             b.disabled = left <= 0;
             b.setAttribute("aria-label", typeLabel(t) + "を1枚置く");
             b.addEventListener("click", function () { addPanel(t); });
@@ -1823,6 +1907,32 @@
           renderAll();
         });
       }
+      // スマホ専用：全室平面図をJPEG画像で書き出す（PDFと同じ全室図を
+      // 画像ファイルとして保存する）。
+      function exportJpeg() {
+        var prevRoom = roomId, prevView = viewMode, prevSel = selected;
+        var dateStr = new Date().toLocaleDateString("ja-JP", { year: "numeric", month: "numeric", day: "numeric" });
+        viewMode = "123";
+        selected = null;
+        renderSegs();
+        renderPlan();
+        svgToImage($("plan"), "全室 平面図（" + dateStr + "）").then(function (im) {
+          var a = document.createElement("a");
+          a.href = im.dataUrl;
+          a.download = "gallery-wall-layout.jpg";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          notice = "全室の平面図をJPEG画像で書き出しました。";
+        }).catch(function () {
+          notice = "JPEGを作成できませんでした。";
+        }).then(function () {
+          roomId = prevRoom;
+          viewMode = prevView;
+          selected = prevSel;
+          renderAll();
+        });
+      }
       function importWorkspace(file) {
         var reader = new FileReader();
         reader.onload = function () {
@@ -1923,6 +2033,24 @@
         });
 
         $("exportBtn").addEventListener("click", exportPdf);
+        var exportBtnMobile = $("exportBtnMobile");
+        if (exportBtnMobile) exportBtnMobile.addEventListener("click", exportPdf);
+        var exportJpegBtn = $("exportJpegBtn");
+        if (exportJpegBtn) exportJpegBtn.addEventListener("click", exportJpeg);
+
+        // スマホ幅では常に1室表示にする。幅がスマホ側へ変わったときも
+        // 複合表示のまま残らないよう、その場で1室表示へ戻す。
+        if (isMobileView()) viewMode = "single";
+        var wasMobile = isMobileView();
+        window.addEventListener("resize", function () {
+          var m = isMobileView();
+          if (m === wasMobile) return;
+          wasMobile = m;
+          if (m && viewMode !== "single") {
+            viewMode = "single";
+            renderAll();
+          }
+        });
         $("importBtn").addEventListener("click", function () { $("importFile").click(); });
         $("importFile").addEventListener("change", function (e) {
           var f = e.target.files && e.target.files[0];
