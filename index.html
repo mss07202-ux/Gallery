@@ -10,46 +10,51 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap"
       rel="stylesheet"
     />
     <style>
       :root {
         color-scheme: light dark;
-        --bg: #faf7f1;
-        --surface: #fffdf8;
-        --text: #23262b;
-        --dim: #6e675c;
-        --border: #ddd6c9;
-        --accent: #2e4a62;
-        --accent2: #bc3f2e;
-        --wall: #2e4a62;
-        --wall-short: #4e7d5b;
-        --wall-long: #ad7c22;
-        --wall-door-s: #2e7f76;
-        --wall-door-m: #86598a;
-        --wall-door-l: #9a5b38;
-        --grid: #e7e1d3;
+        /* ユニバーサルデザイン配色（2026-12-09）：色覚の多様性に配慮した
+           Okabe–Ito 系統の色相の離れた組み合わせにし、文字色・補助色は
+           背景とのコントラスト比 4.5:1 以上を確保する。壁の区別は色だけに
+           頼らず、図面内の線種（実線／破線／点線）と扉の形状、トレイの
+           模様と名前（mm表記・扉付き（大）／（小））でも判別できるようにする */
+        --bg: #f5f6f7;
+        --surface: #ffffff;
+        --text: #1a1d21;
+        --dim: #454a50;
+        --border: #767c83;
+        --accent: #004c7a;
+        --accent2: #b3261e;
+        --wall: #0068b7;
+        --wall-short: #00703c;
+        --wall-long: #9c5e00;
+        --wall-door-s: #6b2fa0;
+        --wall-door-m: #6b2fa0;
+        --wall-door-l: #b01e24;
+        --grid: #d8dce0;
         --radius: 10px;
-        --font-display: "Shippori Mincho", "Hiragino Mincho ProN", serif;
-        --font-body: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+        --font-display: "Zen Maru Gothic", "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
+        --font-body: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
       }
       @media (prefers-color-scheme: dark) {
         :root {
-          --bg: #14161a;
-          --surface: #1d2026;
-          --text: #ece7dd;
-          --dim: #a39a8b;
-          --border: #33373f;
-          --accent: #7fa8c9;
-          --accent2: #e0785f;
-          --wall: #7fa8c9;
-          --wall-short: #82b393;
-          --wall-long: #d6ab4a;
-          --wall-door-s: #5fb3a8;
-          --wall-door-m: #b58ac0;
-          --wall-door-l: #c98a5e;
-          --grid: #2b2f36;
+          --bg: #121417;
+          --surface: #1e2126;
+          --text: #f2f3f5;
+          --dim: #c2c7cd;
+          --border: #8a9199;
+          --accent: #8fc1e9;
+          --accent2: #ff9a8a;
+          --wall: #4da3d8;
+          --wall-short: #3dbe7a;
+          --wall-long: #e8a33d;
+          --wall-door-s: #b07ed6;
+          --wall-door-m: #b07ed6;
+          --wall-door-l: #f06a7a;
+          --grid: #34383f;
         }
       }
       * { box-sizing: border-box; }
@@ -58,8 +63,12 @@
         background: var(--bg);
         color: var(--text);
         font-family: var(--font-body);
+        font-weight: 500;
         font-size: 16px;
         line-height: 1.6;
+      }
+      button:focus-visible, input:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
+        outline: 3px solid var(--accent); outline-offset: 2px;
       }
       button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
       button { font-family: inherit; cursor: pointer; }
@@ -88,7 +97,7 @@
       .view-seg-top .seg { flex-wrap: nowrap; gap: 0.3rem; }
       .view-seg-top .seg button { padding: 0.22rem 0.7rem; font-size: 0.8rem; min-height: 1.9rem; white-space: nowrap; }
       @media (max-width: 640px) {
-        .tray-grid { grid-template-columns: minmax(0, 1fr); }
+        .tray-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .tray-row { flex-wrap: wrap; }
         .top-controls { gap: 0.35rem 0.5rem; }
         .room-tab { padding: 0.18rem 0.6rem; }
@@ -203,8 +212,8 @@
       body.fit-single .tray-grid > li { flex: 1 1 0; min-width: 0; }
       body.fit-single .tray-main { flex-wrap: nowrap; }
       body.fit-single .tray-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      body.fit-single .tray-row { padding: 0.3rem 0.45rem; flex-wrap: nowrap; }
-      body.fit-single .tray-row .btn { padding: 0.25rem 0.85rem; white-space: nowrap; }
+      body.fit-single .tray-row { padding: 0.3rem; flex-wrap: nowrap; }
+      body.fit-single .tray-row .btn { padding: 0.25rem 0.5rem; white-space: normal; line-height: 1.3; }
       /* 右列は列の中でだけスクロールさせ、ページ自体は動かさない。
          ツラ合わせの下げ量は、1行に収めた表示切替の高さに合わせる */
       body.fit-single .side-column { height: 100%; min-height: 0; overflow-y: auto; padding-top: 0; }
@@ -231,20 +240,25 @@
            部屋を切り替えても帯の高さ（＝図面の高さ）が変わらない */
         body.fit-single .tray-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.35rem; width: 100%; }
         body.fit-single .tray-grid > li { flex: none; min-width: 0; }
-        body.fit-single .tray-row { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0.3rem; padding: 0.35rem 0.4rem; }
-        body.fit-single .tray-main { gap: 0.35rem; }
-        body.fit-single .tray-main .swatch.big { width: 1.1rem; height: 0.7rem; }
-        body.fit-single .tray-text { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
-        body.fit-single .tray-name { font-size: 0.74rem; font-weight: 500; white-space: normal; overflow: visible; text-overflow: clip; }
-        body.fit-single .tray-meta { display: none; }
-        body.fit-single .tray-left { margin-left: 0; font-size: 0.7rem; }
-        body.fit-single .tray-row .acts { margin-left: 0; display: block; }
-        body.fit-single .tray-row .btn { width: 100%; padding: 0.2rem 0.4rem; font-size: 0.78rem; min-height: 1.9rem; }
+        body.fit-single .tray-row { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0.3rem; padding: 0.3rem; }
+        body.fit-single .tray-add-btn .swatch.big { width: 1.1rem; height: 0.7rem; }
+        body.fit-single .tray-row .btn { width: 100%; padding: 0.2rem 0.4rem; font-size: 0.78rem; min-height: 1.9rem; white-space: normal; line-height: 1.3; }
         body.fit-single .side-column { max-height: 24dvh; }
       }
       .panel-g { cursor: grab; touch-action: none; }
 
-      .swatch { display: inline-block; height: 0.75rem; width: 1.5rem; border-radius: 3px; flex-shrink: 0; }
+      .swatch { display: inline-block; height: 0.75rem; width: 1.5rem; border-radius: 3px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.45); }
+      /* 色だけに頼らない区別：種類ごとに模様を重ねる（図面側は線種で区別） */
+      .sw-pattern-short { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.85) 0 2px, transparent 2px 6px); }
+      .sw-pattern-long { background-image: repeating-linear-gradient(0deg, rgba(255,255,255,0.85) 0 2px, transparent 2px 5px); }
+      .sw-pattern-door-s { background-image: radial-gradient(rgba(255,255,255,0.95) 1.6px, transparent 2px); background-size: 6px 6px; }
+      .sw-pattern-door-l { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,0.9) 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.9) 0 2px, transparent 2px 6px); }
+      @media (prefers-color-scheme: dark) {
+        .sw-pattern-short { background-image: repeating-linear-gradient(45deg, rgba(0,0,0,0.55) 0 2px, transparent 2px 6px); }
+        .sw-pattern-long { background-image: repeating-linear-gradient(0deg, rgba(0,0,0,0.55) 0 2px, transparent 2px 5px); }
+        .sw-pattern-door-s { background-image: radial-gradient(rgba(0,0,0,0.65) 1.6px, transparent 2px); }
+        .sw-pattern-door-l { background-image: repeating-linear-gradient(45deg, rgba(0,0,0,0.6) 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, rgba(0,0,0,0.6) 0 2px, transparent 2px 6px); }
+      }
 
 
       /* 選択中の壁の操作ボタン：右列の「配置の保存」の下に置く。
@@ -318,9 +332,16 @@
       .tray-name { min-width: 0; overflow-wrap: anywhere; }
       .tray-main { flex-wrap: wrap; }
       .tray-row, .saved-row { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.4rem; }
-      .tray-row { padding: 0.35rem 0.5rem; }
+      .tray-row { padding: 0.3rem; }
       .saved-row { flex-wrap: wrap; }
       .tray-row .btn { padding: 0.25rem 0.8rem; font-size: 0.8rem; white-space: nowrap; }
+      /* 壁追加ボタン：壁種名＋残数をボタンの中にまとめ、トレイの
+         カードいっぱいに広げて1つだけ置く（別の壁名表示は無し） */
+      .tray-add-btn {
+        flex: 1 1 auto; width: 100%; min-width: 0;
+        display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+      }
+      .tray-add-btn .swatch { flex-shrink: 0; }
       .swatch.big { height: 0.7rem; width: 1.3rem; }
       .tray-row .acts, .saved-row .acts { margin-left: auto; display: flex; gap: 0.5rem; }
       .saved-name { display: block; font-size: 0.875rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 12rem; }
@@ -342,9 +363,8 @@
       .dashed { border-style: dashed; }
       .file-input { display: none; }
 
-      /* 「＋置く」ボタン内の残数表示はPC表示では出さない
-         （スマホ用メディアクエリの中でだけ表示する） */
-      .btn-left-count { display: none; }
+      /* 壁追加ボタンはPC・スマホ共通で「壁種名（残○枚）」の
+         1ボタン表示にする（旧 .btn-left-count は廃止） */
 
       /* ================================================================
          スマホ表示（狭い画面幅）専用のUI（2026-12-08指示）
@@ -437,22 +457,18 @@
            名前入力・保存ボタン・保存済み一覧は残す */
         .save-panel h2 { display: none; }
         .save-panel .btn-row { display: none; }
-        /* 未配置の壁：見出しは出さず、1行の細いカードにコンパクト化。
-           残数は別の場所に出さず「＋置く」ボタンの中に入れる */
+        /* 未配置の壁：見出しは出さず、2列グリッド（種類が4つの部屋は
+           2×2）にコンパクトに並べる。縦に4つ並べない（2026-12-09指示）。
+           壁種名と残数はボタンの中にまとめ、別の壁名表示は出さない */
         body.fit-single .tray-section { flex-direction: column; gap: 0.35rem; }
         body.fit-single .tray-section h2 { display: none; }
-        body.fit-single .tray-grid { display: flex; flex-direction: column; gap: 0.35rem; width: 100%; margin-top: 0; }
+        body.fit-single .tray-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; width: 100%; margin-top: 0; }
         body.fit-single .tray-grid > li { flex: none; min-width: 0; }
         body.fit-single .tray-row {
-          flex-direction: row; align-items: center; flex-wrap: nowrap;
-          gap: 0.4rem; padding: 0.3rem 0.5rem;
+          flex-direction: column; align-items: stretch; flex-wrap: nowrap;
+          gap: 0.3rem; padding: 0.3rem;
         }
-        body.fit-single .tray-main { flex-wrap: nowrap; gap: 0.35rem; }
-        body.fit-single .tray-name { font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        body.fit-single .tray-left { display: none; }
-        body.fit-single .tray-row .acts { margin-left: auto; display: block; }
-        body.fit-single .tray-row .btn { width: auto; padding: 0.25rem 0.7rem; font-size: 0.8rem; min-height: 2rem; white-space: nowrap; }
-        .btn-left-count { display: inline; }
+        body.fit-single .tray-row .btn { width: 100%; padding: 0.25rem 0.4rem; font-size: 0.8rem; min-height: 2rem; white-space: nowrap; }
       }
 
       /* ---- 印刷時だけ白地にする（手書きで書き足せるように） ---- */
@@ -640,19 +656,45 @@
       var fmt = function (v) { return (Math.round(v * 10) / 10).toFixed(1); };
       var fmt2 = function (v) { return (Math.round(v * 100) / 100).toFixed(2); };
       var keyOf = function (t, n) { return t + ":" + n; };
+      // 扉付きの表示名はサイズを書かず「扉付き（大）／（小）」にする
+      // （2026-12-09指示）。振り分けは全体の長さ順：合計1850mm以上を
+      // （大）、未満を（小）とすると、1350+668・1350+524が（大）、
+      // 1350+432・1120+431が（小）になり、指定の振り分けと一致する。
+      // 内部の実寸データ（mainMm／doorMm）は従来どおり保持する。
+      function isLargeDoor(t) {
+        return t.doorMm > 0 && (t.mainMm + t.doorMm) >= 1850;
+      }
       var typeLabel = function (t) {
-        return t.doorMm > 0 ? "扉付き " + t.mainMm + "＋" + t.doorMm + "mm" : t.mainMm + "mm";
+        return t.doorMm > 0 ? (isLargeDoor(t) ? "扉付き（大）" : "扉付き（小）") : t.mainMm + "mm";
       };
       function panelColor(t) {
         if (t.doorMm > 0) {
-          var total = t.mainMm + t.doorMm;
-          if (total <= 1600) return "var(--wall-door-s)";
-          if (total <= 1900) return "var(--wall-door-m)";
-          return "var(--wall-door-l)";
+          return isLargeDoor(t) ? "var(--wall-door-l)" : "var(--wall-door-s)";
         }
         if (t.mainMm === 1350) return "var(--wall)";
         if (t.mainMm < 1350) return "var(--wall-short)";
         return "var(--wall-long)";
+      }
+      // 色だけに頼らない区別：種類ごとの分類キー。図面では中心線の
+      // 線種、トレイでは見本の模様をこのキーで切り替える。
+      function panelKind(t) {
+        if (t.doorMm > 0) return isLargeDoor(t) ? "door-l" : "door-s";
+        if (t.mainMm === 1350) return "std";
+        if (t.mainMm < 1350) return "short";
+        return "long";
+      }
+      function swatchPatternClass(t) {
+        var k = panelKind(t);
+        return k === "std" ? "" : " sw-pattern-" + k;
+      }
+      // 図面の中心線の dash パターン（種類ごと）：
+      // 標準1350＝実線／短い壁＝破線／長い壁＝点線／扉付き（小）＝破線／
+      // 扉付き（大）＝実線（扉の形状と色でも区別できる）
+      function centerLineDash(t) {
+        var k = panelKind(t);
+        if (k === "short" || k === "door-s") return ' stroke-dasharray="0.22 0.1"';
+        if (k === "long") return ' stroke-dasharray="0.04 0.09"';
+        return "";
       }
       var effLenM = function (t, folded) {
         return (folded ? t.mainMm : t.mainMm + t.doorMm) / 1000;
@@ -978,7 +1020,7 @@
         var t = typeById.get(p.t);
         if (!t) return "不明な壁";
         if (p.folded) return t.mainMm + "（扉を畳む）";
-        return t.doorMm > 0 ? "扉付き" + t.mainMm + "+" + t.doorMm : "" + t.mainMm;
+        return t.doorMm > 0 ? typeLabel(t) : "" + t.mainMm;
       }
       function checkRules(room, panels, types) {
         var typeById = new Map(types.map(function (t) { return [t.id, t]; }));
@@ -1495,7 +1537,9 @@
             var fillCol = isSel ? "var(--accent2)" : col;
             html += '<g class="panel-g" data-rid="' + vr.roomId + '" data-key="' + k + '" transform="translate(' + p.x + " " + p.y + ") rotate(" + p.rot + ')">';
             html += '<rect x="' + (-Lp / 2) + '" y="-0.32" width="' + Lp + '" height="0.64" fill="transparent"></rect>';
-            html += '<rect x="' + (-Lp / 2) + '" y="' + (-WALL_T / 2) + '" width="' + Lp + '" height="' + WALL_T + '" rx="0.04" style="fill:' + fillCol + (isBad ? ";stroke:var(--accent2)" : "") + '"' + (isBad ? ' stroke-width="0.055" stroke-dasharray="0.14 0.09"' : "") + "></rect>";
+            // 通常の壁にも細い輪郭を付け、明るい色でも輪郭で判別できる
+            // ようにする。選択中は太い輪郭も併せて示し、色だけに頼らない。
+            html += '<rect x="' + (-Lp / 2) + '" y="' + (-WALL_T / 2) + '" width="' + Lp + '" height="' + WALL_T + '" rx="0.04" style="fill:' + fillCol + (isBad ? ";stroke:var(--accent2)" : isSel ? ";stroke:var(--text)" : ";stroke:var(--text)") + '"' + (isBad ? ' stroke-width="0.055" stroke-dasharray="0.14 0.09"' : isSel ? ' stroke-width="0.05"' : ' stroke-width="0.022" stroke-opacity="0.5"') + "></rect>";
             if (doorLen > 0) {
               html += '<rect x="' + doorX + '" y="' + (-WALL_T / 2) + '" width="' + doorLen + '" height="' + WALL_T + '" style="fill:var(--surface);stroke:' + fillCol + '" stroke-width="0.03"></rect>';
               var d = p.flip
@@ -1505,7 +1549,7 @@
             }
             var lx1 = (p.flip ? hingeX : -Lp / 2) + 0.06;
             var lx2 = (p.flip ? Lp / 2 : hingeX) - 0.06;
-            html += '<line x1="' + lx1 + '" y1="0" x2="' + lx2 + '" y2="0" style="stroke:var(--surface)" stroke-width="0.03" opacity="0.55"></line>';
+            html += '<line x1="' + lx1 + '" y1="0" x2="' + lx2 + '" y2="0" style="stroke:var(--surface)" stroke-width="0.03" opacity="0.7"' + centerLineDash(t) + "></line>";
             if (p.folded) {
               html += '<text x="0" y="-0.22" text-anchor="middle" font-size="0.32" style="fill:var(--dim)">畳</text>';
             }
@@ -1520,7 +1564,7 @@
         var viewPlaced = viewRooms.reduce(function (s, r) { return s + r.layout.length; }, 0);
         if (viewPlaced === 0) {
           html += '<text x="' + viewW / 2 + '" y="' + (viewD / 2 - 0.35) + '" text-anchor="middle" font-size="0.5" style="fill:var(--dim)">壁はまだ置かれていません</text>';
-          html += '<text x="' + viewW / 2 + '" y="' + (viewD / 2 + 0.35) + '" text-anchor="middle" font-size="0.42" style="fill:var(--dim)">「基本配置」か下の「＋ 置く」から始めてください</text>';
+          html += '<text x="' + viewW / 2 + '" y="' + (viewD / 2 + 0.35) + '" text-anchor="middle" font-size="0.42" style="fill:var(--dim)">「基本配置」か下のボタンから始めてください</text>';
         }
         svg.innerHTML = html;
         svg.querySelectorAll(".panel-g").forEach(function (g) {
@@ -1607,21 +1651,17 @@
             var left = t.count - placed;
             var li = document.createElement("li");
             li.className = "card tray-row";
-            li.innerHTML = '<span class="tray-main"><span class="swatch big" style="background-color:' + panelColor(t) + '"></span><span class="tray-name">' + esc(typeLabel(t)) + '</span><span class="tray-left">残り ' + left + " 枚</span></span>";
             var b = document.createElement("button");
             b.type = "button";
-            b.className = "btn outline-accent";
-            // 残数はスマホではボタンの中に入れて表示する（PCでは
-            // .btn-left-count を CSS で隠し、従来どおり横の「残りN枚」
-            // だけが見える）。
-            b.innerHTML = "＋ 置く" + '<span class="btn-left-count">（残り ' + left + " 枚）</span>";
+            b.className = "btn outline-accent tray-add-btn";
+            // 壁種の名前と残数をボタンの中にまとめて1つにする
+            // （ボタンとは別の壁名表示は出さず、「＋置く」の文言も
+            // 無くす）。例：「1350mm（残7枚）」「扉付き（大）（残2枚）」
+            b.innerHTML = '<span class="swatch big' + swatchPatternClass(t) + '" style="background-color:' + panelColor(t) + '" aria-hidden="true"></span><span>' + esc(typeLabel(t)) + "（残" + left + "枚）</span>";
             b.disabled = left <= 0;
-            b.setAttribute("aria-label", typeLabel(t) + "を1枚置く");
+            b.setAttribute("aria-label", typeLabel(t) + "を1枚置く（残" + left + "枚）");
             b.addEventListener("click", function () { addPanel(t); });
-            var acts = document.createElement("span");
-            acts.className = "acts";
-            acts.appendChild(b);
-            li.appendChild(acts);
+            li.appendChild(b);
             $("trayList").appendChild(li);
           });
         }
@@ -1956,15 +1996,15 @@
             "--surface": "#ffffff",
             "--text": "#000000",
             "--dim": "#444444",
-            "--border": "#888888",
-            "--accent": "#2e4a62",
-            "--accent2": "#bc3f2e",
-            "--wall": "#2e4a62",
-            "--wall-short": "#4e7d5b",
-            "--wall-long": "#ad7c22",
-            "--wall-door-s": "#2e7f76",
-            "--wall-door-m": "#86598a",
-            "--wall-door-l": "#9a5b38",
+            "--border": "#767c83",
+            "--accent": "#004c7a",
+            "--accent2": "#b3261e",
+            "--wall": "#0068b7",
+            "--wall-short": "#00703c",
+            "--wall-long": "#9c5e00",
+            "--wall-door-s": "#6b2fa0",
+            "--wall-door-m": "#6b2fa0",
+            "--wall-door-l": "#b01e24",
             "--grid": "#dddddd"
           };
           ["--bg", "--surface", "--text", "--dim", "--border", "--accent", "--accent2", "--wall", "--wall-short", "--wall-long", "--wall-door-s", "--wall-door-m", "--wall-door-l", "--grid"].forEach(function (n) {
